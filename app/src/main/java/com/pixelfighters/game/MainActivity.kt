@@ -104,7 +104,7 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
         val w=width.toFloat(); val h=height.toFloat()
         c.drawColor(Color.rgb(9,13,27))
         p.color=Color.rgb(20,30,53); c.drawCircle(w*.5f,h*.34f,w*.42f,p)
-        label(c,"VERSÃO 0.001.7",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
+        label(c,"VERSÃO 0.001.8",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
         p.color=Color.rgb(55,68,96); c.drawCircle(w*.91f,h*.075f,h*.045f,p)
         label(c,"⚙",w*.91f,h*.091f,h*.055f)
         label(c,"UNIVERSO",w*.5f,h*.25f,h*.105f,Color.rgb(255,207,65))
@@ -594,6 +594,66 @@ private class FightView(context: android.content.Context, private val mode: Stri
         px(x+13*u,y-190*u,x+25*u,y-171*u,hair)
         px(x-15*u,y-187*u,x-8*u,y-181*u,hairHi)
         px(x+1*u,y-194*u,x+8*u,y-188*u,hairHi)
+        // Camadas extras de pixel-art: contorno, volume, costuras e pequenos brilhos.
+        // O desenho continua sendo renderizado em blocos nítidos, sem blur.
+        px(x-24*u,y-135*u,x-18*u,y-119*u,Color.rgb(20,18,27))
+        px(x+18*u,y-135*u,x+24*u,y-119*u,Color.rgb(20,18,27))
+        px(x-22*u,y-130*u,x-19*u,y-120*u,Color.rgb(91,82,94))
+        px(x+19*u,y-130*u,x+22*u,y-120*u,Color.rgb(91,82,94))
+        // Peitoral e abdômen com sombras em níveis, sem virar uma silhueta chapada.
+        px(x-17*u,y-128*u,x-3*u,y-119*u,Color.rgb(83,75,88))
+        px(x+3*u,y-128*u,x+17*u,y-119*u,Color.rgb(83,75,88))
+        px(x-16*u,y-116*u,x-3*u,y-108*u,Color.rgb(53,48,61))
+        px(x+3*u,y-116*u,x+16*u,y-108*u,Color.rgb(53,48,61))
+        px(x-14*u,y-105*u,x-3*u,y-98*u,Color.rgb(75,67,80))
+        px(x+3*u,y-105*u,x+14*u,y-98*u,Color.rgb(75,67,80))
+        px(x-2*u,y-119*u,x+2*u,y-91*u,ink)
+        px(x-22*u,y-120*u,x-18*u,y-112*u,Color.rgb(105,96,109))
+        px(x+18*u,y-120*u,x+22*u,y-112*u,Color.rgb(105,96,109))
+        // Costuras, dobras e joelheiras da calça.
+        px(x-21*u,y-72*u,x-8*u,y-68*u,Color.rgb(72,66,80))
+        px(x+8*u,y-72*u,x+21*u,y-68*u,Color.rgb(72,66,80))
+        px(x-18*u,y-58*u,x-12*u,y-55*u,Color.rgb(87,78,91))
+        px(x+12*u,y-58*u,x+18*u,y-55*u,Color.rgb(87,78,91))
+        px(x-20*u,y-39*u,x-8*u,y-36*u,Color.rgb(15,14,22))
+        px(x+8*u,y-39*u,x+20*u,y-36*u,Color.rgb(15,14,22))
+        // Fivela central e tecido da faixa com pontas em movimento.
+        px(x-5*u,y-85*u,x+5*u,y-77*u,Color.rgb(91,82,82))
+        px(x-3*u,y-84*u,x+3*u,y-79*u,Color.rgb(255,195,102))
+        if (moving) {
+            val flutter = (kotlin.math.sin(animationFrame*.42f)*3f*u)
+            px(x-22*u-flutter,y-83*u,x-12*u-flutter,y-75*u,redHi)
+            px(x+12*u+flutter,y-83*u,x+22*u+flutter,y-75*u,redHi)
+        }
+        // Mãos com dedos separados em pixels.
+        px(x-d*36*u,y-94*u,x-d*19*u,y-86*u,skinShade)
+        px(x+d*19*u,y-94*u,x+d*36*u,y-86*u,skinShade)
+        px(x-d*34*u,y-92*u,x-d*21*u,y-87*u,skinHi)
+        px(x+d*21*u,y-92*u,x+d*34*u,y-87*u,skinHi)
+        px(x-d*34*u,y-86*u,x-d*29*u,y-83*u,skin)
+        px(x+d*29*u,y-86*u,x+d*34*u,y-83*u,skin)
+        // Olhos, sobrancelha, nariz e boca dão leitura ao rosto em tamanho pequeno.
+        px(x-d*12*u,y-171*u,x-d*3*u,y-168*u,hair)
+        px(x+d*3*u,y-171*u,x+d*12*u,y-168*u,hair)
+        px(x+d*5*u,y-169*u,x+d*10*u,y-166*u,Color.rgb(245,245,235))
+        px(x+d*7*u,y-169*u,x+d*9*u,y-166*u,Color.rgb(35,31,35))
+        px(x+d*12*u,y-164*u,x+d*15*u,y-158*u,skinShade)
+        px(x+d*4*u,y-153*u,x+d*11*u,y-151*u,Color.rgb(111,55,51))
+        // Mechas com brilho e recortes mais marcados.
+        px(x-19*u,y-194*u,x-12*u,y-187*u,hairHi)
+        px(x-8*u,y-201*u,x-2*u,y-193*u,Color.rgb(75,67,86))
+        px(x+3*u,y-196*u,x+9*u,y-189*u,hairHi)
+        px(x+15*u,y-187*u,x+20*u,y-180*u,Color.rgb(75,67,86))
+        // Botas com língua, costura e sola em três níveis.
+        px(x-23*u+swing*7*u,y-7*u,x-7*u+swing*7*u,y-5*u,Color.rgb(135,143,158))
+        px(x+7*u-swing*7*u,y-7*u,x+23*u-swing*7*u,y-5*u,Color.rgb(135,143,158))
+        px(x-17*u+swing*7*u,y-12*u,x-11*u+swing*7*u,y-8*u,Color.rgb(185,194,210))
+        px(x+11*u-swing*7*u,y-12*u,x+17*u-swing*7*u,y-8*u,Color.rgb(185,194,210))
+        // Sombra de impacto e pose de recuo ao receber golpe.
+        if (hit) {
+            px(x-31*u,y-143*u,x-25*u,y-119*u,Color.rgb(255,100,85))
+            px(x+25*u,y-143*u,x+31*u,y-119*u,Color.rgb(255,100,85))
+        }
         // Identidade dos personagens sem perder o corpo-base.
         if(character=="HOMEM DE FERRO") {
             px(x-18*u,y-184*u,x+18*u,y-148*u,Color.rgb(174,43,38))
