@@ -81,6 +81,42 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
     }
 }
 
+private class CharacterSelectView(context: android.content.Context, private val selected: String, private val onSelect: (String) -> Unit, private val onBack: () -> Unit) : View(context) {
+    private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+    private fun txt(c:Canvas,s:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE) {
+        p.color=color; p.textSize=size; p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD); p.textAlign=Paint.Align.CENTER
+        c.drawText(s,x,y,p)
+    }
+    override fun onDraw(c:Canvas) {
+        val w=width.toFloat(); val h=height.toFloat()
+        c.drawColor(Color.rgb(9,13,27))
+        txt(c,"SELEÇÃO DE PERSONAGEM",w/2,h*.13f,h*.055f,Color.rgb(255,207,65))
+        p.color=Color.rgb(25,37,64); c.drawRoundRect(RectF(w*.10f,h*.22f,w*.90f,h*.70f),24f,24f,p)
+        p.color=Color.rgb(35,83,160); c.drawRoundRect(RectF(w*.39f,h*.40f,w*.61f,h*.61f),18f,18f,p)
+        p.color=Color.rgb(205,45,52); c.drawRoundRect(RectF(w*.405f,h*.54f,w*.595f,h*.63f),8f,8f,p)
+        p.color=Color.rgb(238,193,155); c.drawCircle(w*.50f,h*.34f,h*.055f,p)
+        p.color=Color.rgb(25,57,112); c.drawArc(RectF(w*.445f,h*.285f,w*.555f,h*.36f),180f,180f,true,p)
+        p.color=Color.WHITE; c.drawCircle(w*.50f,h*.34f,h*.012f,p)
+        p.color=Color.rgb(205,45,52); c.drawCircle(w*.66f,h*.49f,h*.09f,p)
+        p.color=Color.WHITE; c.drawCircle(w*.66f,h*.49f,h*.067f,p)
+        p.color=Color.rgb(35,83,160); c.drawCircle(w*.66f,h*.49f,h*.045f,p)
+        p.color=Color.WHITE; c.drawCircle(w*.66f,h*.49f,h*.019f,p)
+        txt(c,"CAPITÃO AMÉRICA",w*.5f,h*.76f,h*.05f)
+        txt(c,if(selected=="CAPITÃO AMÉRICA") "SELECIONADO" else "TOQUE PARA SELECIONAR",w*.5f,h*.82f,h*.03f,Color.rgb(90,220,145))
+        p.color=Color.rgb(75,85,110); c.drawRoundRect(RectF(w*.20f,h*.87f,w*.80f,h*.95f),18f,18f,p)
+        txt(c,"VOLTAR",w*.5f,h*.925f,h*.034f)
+        txt(c,"NOVOS LUTADORES EM BREVE",w*.5f,h*.985f,h*.023f,Color.GRAY)
+    }
+    override fun onTouchEvent(e:MotionEvent):Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN) {
+            val y=e.y/height
+            if(y in .22f.. .85f) onSelect("CAPITÃO AMÉRICA")
+            else if(y>=.86f) onBack()
+        }
+        return true
+    }
+}
+
 private class ModeView(context: android.content.Context, val onMode: (String) -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     override fun onDraw(c: Canvas) {
@@ -224,7 +260,7 @@ private class InfoView(
     }
 }
 
-private class FightView(context: android.content.Context, private val mode: String, private val onExit: () -> Unit) : View(context) {
+private class FightView(context: android.content.Context, private val mode: String, private val playerCharacter: String = "CAPITÃO AMÉRICA", private val onExit: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
     private val difficulty = mode.substringAfter("|", "Normal")
@@ -232,7 +268,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private val attackDamage = when (difficulty) { "Easy" -> 2f; "Normal" -> 4f; "Hard" -> 6f; "Impossible" -> 8f; "Grandmaster" -> 11f; else -> 4f }
     private var hp1 = 100f
     private var hp2 = 100f
-    private var message = "APROXIME-SE E LUTE!"
+    private var message = ""
     private var playerX = 0.25f
     private var enemyX = 0.75f
     private var jump = 0f
@@ -303,9 +339,9 @@ private class FightView(context: android.content.Context, private val mode: Stri
         rect(c,w*.07f,h*.18f,w*.07f+(w*.36f*hp1/100f),h*.25f,Color.rgb(60,210,110))
         rect(c,w*.57f,h*.18f,w*.57f+(w*.36f*hp2/100f),h*.25f,Color.rgb(235,75,75))
         text(c,"JOGADOR",w*.25f,h*.16f,h*.035f); text(c,"OPONENTE",w*.75f,h*.16f,h*.035f)
-        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX)
+        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA")
         fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false,playerX >= enemyX)
-        text(c,message,w/2,h*.39f,h*.036f,Color.WHITE)
+        
         button(c,"◀",w*.025f,h*.84f,w*.17f,h*.97f,Color.rgb(55,90,150))
         button(c,"▶",w*.18f,h*.84f,w*.325f,h*.97f,Color.rgb(55,90,150))
         button(c,"PULAR",w*.34f,h*.84f,w*.49f,h*.97f,Color.rgb(130,85,190))
@@ -321,7 +357,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
             button(c,"SAIR",w*.2f,h*.79f,w*.8f,h*.91f,Color.rgb(180,65,65))
         }
     }
-    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean) {
+    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean,captain:Boolean=false) {
         val u = height / 480f
         val y = base - j
         val dir = if (facingRight) 1f else -1f
@@ -377,7 +413,16 @@ private class FightView(context: android.content.Context, private val mode: Stri
         c.drawCircle(x+dir*7*u,y-119*u,2.2f*u,p)
         p.color=dark
         c.drawLine(x+dir*4*u,y-124*u,x+dir*11*u,y-125*u,p)
-        // Detalhe no uniforme
+        if (captain) {
+            p.color=Color.WHITE
+            c.drawCircle(x-dir*29*u,y-60*u,16*u,p)
+            p.color=Color.rgb(205,45,52)
+            c.drawCircle(x-dir*29*u,y-60*u,12*u,p)
+            p.color=Color.WHITE
+            c.drawCircle(x-dir*29*u,y-60*u,8*u,p)
+            p.color=Color.rgb(35,83,160)
+            c.drawCircle(x-dir*29*u,y-60*u,4*u,p)
+        }
         p.color=Color.argb(150,255,255,255)
         c.drawLine(x-8*u,y-85*u,x+8*u,y-85*u,p)
         p.strokeWidth=1f
@@ -397,8 +442,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
             hp2 = max(0f, hp2 - damage)
             enemyStun = 15
             enemyX = (enemyX + dir*.035f).coerceIn(.04f,.96f)
-            message = label
-        } else message = "MIRA ASSISTIDA: CHEGUE MAIS PERTO!"
+            message = ""
+        } else message = ""
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val x=e.x/width; val y=e.y/height
@@ -406,7 +451,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
         if(e.action==MotionEvent.ACTION_DOWN && paused) {
             when {
                 y in .45f.. .61f -> paused=false
-                y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; jumpFrames=0; wins=0; round=1; message="LUTA REINICIADA"; paused=false }
+                y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; jumpFrames=0; wins=0; round=1; message=""; paused=false }
                 y>.77f -> { onExit(); return true }
             }
             invalidate(); return true
@@ -422,7 +467,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
                     x < .175f -> playerX=(playerX-.018f).coerceAtLeast(.04f)
                     x < .33f -> playerX=(playerX+.018f).coerceAtMost(.96f)
                     x < .50f -> if (e.action==MotionEvent.ACTION_DOWN && jumpFrames==0) jumpFrames=36
-                    x < .67f -> { blocking=true; message="DEFENDENDO!" }
+                    x < .67f -> { blocking=true; message="" }
                     x < .83f -> if(e.action==MotionEvent.ACTION_DOWN) attack(10f,"SOCO!")
                     else -> if(e.action==MotionEvent.ACTION_DOWN) attack(16f,"CHUTE!")
                 }
