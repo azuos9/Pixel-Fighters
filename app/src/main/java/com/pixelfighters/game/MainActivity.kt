@@ -58,7 +58,7 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
         val w = width.toFloat()
         val h = height.toFloat()
         c.drawColor(Color.rgb(13, 17, 34))
-        text(c, "VERSÃO 0.000.7", w/2, h*.075f, h*.027f, Color.LTGRAY)
+        text(c, "VERSÃO 0.000.8", w/2, h*.075f, h*.027f, Color.LTGRAY)
         panel(c, w*.08f, h*.12f, w*.92f, h*.42f, Color.rgb(29, 39, 69), 28f)
         text(c, "PIXEL", w/2, h*.25f, h*.105f, Color.rgb(255, 207, 65))
         text(c, "FIGHTERS", w/2, h*.36f, h*.085f, Color.WHITE)
@@ -266,7 +266,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 if (enemyStun > 0) enemyStun--
                 val distance = kotlin.math.abs(enemyX - playerX)
                 if (hp1 > 0 && hp2 > 0 && enemyStun == 0 && tick % 3 == 0) {
-                    if (distance > .145f) {
+                    if (distance > .105f) {
                         enemyX += if (playerX > enemyX) .006f else -.006f
                         enemyX = enemyX.coerceIn(.07f, .93f)
                     } else if (tick % attackInterval == 0) {
@@ -327,25 +327,64 @@ private class FightView(context: android.content.Context, private val mode: Stri
         }
     }
     private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean) {
-        val y=base-j
-        rect(c,x-18,y-94,x+18,y-48,color,14f)
-        rect(c,x-24,y-48,x+24,y+4,color,10f)
-        p.color=Color.rgb(245,205,165); c.drawCircle(x,y-112,19f,p)
-        p.color=Color.BLACK; c.drawCircle(x+7,y-115,3f,p)
-        p.color=color
-        c.drawLine(x-12,y-34,x-30,y+8,p); c.drawLine(x+12,y-34,x+30,y+8,p)
-        p.strokeWidth=11f
+        val u = height / 480f
+        val y = base - j
         val dir = if (facingRight) 1f else -1f
-        if (guarding) {
-            c.drawLine(x-dir*17,y-38,x-dir*8,y-82,p)
-            c.drawLine(x+dir*17,y-38,x+dir*8,y-82,p)
-        } else if (attacking) {
-            c.drawLine(x+dir*17,y-37,x+dir*72,y-54,p)
-            c.drawLine(x-dir*17,y-37,x-dir*30,y-10,p)
-        } else {
-            c.drawLine(x-dir*17,y-37,x-dir*40,y-10,p)
-            c.drawLine(x+dir*17,y-37,x+dir*40,y-10,p)
+        val skin = Color.rgb(238,190,150)
+        val dark = Color.rgb(24,29,43)
+        val pants = Color.rgb(39,48,69)
+        val glove = Color.rgb(245,205,65)
+        fun limb(x1:Float,y1:Float,x2:Float,y2:Float,width:Float,col:Int) {
+            p.color=col; p.strokeWidth=width*u; p.strokeCap=Paint.Cap.ROUND
+            c.drawLine(x1,y1,x2,y2,p)
+            p.strokeCap=Paint.Cap.BUTT
         }
+        p.color=Color.argb(100,0,0,0)
+        c.drawOval(RectF(x-31*u,base+3*u,x+31*u,base+11*u),p)
+        // Pernas e botas
+        limb(x-8*u,y-35*u,x-17*u,y-5*u,15f,pants)
+        limb(x-17*u,y-5*u,x-29*u,y+1*u,12f,dark)
+        limb(x+8*u,y-35*u,x+18*u,y-8*u,15f,pants)
+        limb(x+18*u,y-8*u,x+30*u,y-2*u,12f,dark)
+        // Tronco, cinto e pescoço
+        p.color=color
+        c.drawRoundRect(RectF(x-17*u,y-91*u,x+17*u,y-34*u),10*u,10*u,p)
+        p.color=Color.rgb(28,32,44)
+        c.drawRoundRect(RectF(x-16*u,y-42*u,x+16*u,y-34*u),3*u,3*u,p)
+        p.color=skin
+        c.drawRoundRect(RectF(x-6*u,y-101*u,x+6*u,y-87*u),4*u,4*u,p)
+        // Braço de trás
+        limb(x-dir*12*u,y-79*u,x-dir*27*u,y-58*u,10f,color)
+        limb(x-dir*27*u,y-58*u,x-dir*30*u,y-43*u,9f,skin)
+        // Braço da frente
+        if (guarding) {
+            limb(x+dir*12*u,y-79*u,x+dir*23*u,y-98*u,11f,color)
+            limb(x+dir*23*u,y-98*u,x+dir*13*u,y-111*u,10f,skin)
+        } else if (attacking) {
+            limb(x+dir*12*u,y-79*u,x+dir*34*u,y-70*u,11f,color)
+            limb(x+dir*34*u,y-70*u,x+dir*51*u,y-69*u,10f,skin)
+        } else {
+            limb(x+dir*12*u,y-79*u,x+dir*25*u,y-61*u,11f,color)
+            limb(x+dir*25*u,y-61*u,x+dir*31*u,y-48*u,10f,skin)
+        }
+        p.color=glove
+        val gloveX = if (attacking) x+dir*51*u else if (guarding) x+dir*13*u else x+dir*31*u
+        val gloveY = if (attacking) y-69*u else if (guarding) y-111*u else y-48*u
+        c.drawRoundRect(RectF(gloveX-7*u,gloveY-7*u,gloveX+7*u,gloveY+7*u),4*u,4*u,p)
+        // Cabeça de perfil, cabelo e olho
+        p.color=skin
+        c.drawOval(RectF(x-13*u,y-132*u,x+14*u,y-101*u),p)
+        p.color=dark
+        c.drawOval(RectF(x-13*u,y-135*u,x+12*u,y-125*u),p)
+        if (facingRight) c.drawOval(RectF(x-13*u,y-132*u,x-3*u,y-112*u),p)
+        else c.drawOval(RectF(x+3*u,y-132*u,x+13*u,y-112*u),p)
+        p.color=Color.WHITE
+        c.drawCircle(x+dir*7*u,y-119*u,2.2f*u,p)
+        p.color=dark
+        c.drawLine(x+dir*4*u,y-124*u,x+dir*11*u,y-125*u,p)
+        // Detalhe no uniforme
+        p.color=Color.argb(150,255,255,255)
+        c.drawLine(x-8*u,y-85*u,x+8*u,y-85*u,p)
         p.strokeWidth=1f
     }
     private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
@@ -357,9 +396,9 @@ private class FightView(context: android.content.Context, private val mode: Stri
         val dir = if (enemyX >= playerX) 1f else -1f
         val distance = kotlin.math.abs(enemyX - playerX)
         // Mira assistida: vira para o oponente e avança um pouco ao atacar.
-        if (distance > .17f) playerX = (playerX + dir * minOf(.045f, distance - .14f)).coerceIn(.04f,.96f)
+        if (distance > .115f) playerX = (playerX + dir * minOf(.018f, distance - .105f)).coerceIn(.04f,.96f)
         playerAttackFrames = 12
-        if (kotlin.math.abs(enemyX - playerX) <= .25f) {
+        if (kotlin.math.abs(enemyX - playerX) <= .105f) {
             hp2 = max(0f, hp2 - damage)
             enemyStun = 15
             enemyX = (enemyX + dir*.035f).coerceIn(.04f,.96f)
