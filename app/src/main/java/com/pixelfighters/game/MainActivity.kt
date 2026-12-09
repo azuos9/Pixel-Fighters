@@ -482,7 +482,11 @@ private class FightView(context: android.content.Context, private val mode: Stri
         val kick = player && attacking && playerAttackKind == "KICK"
         val hit = if (player) hitFlashFrames > 0 else enemyStun > 0
         val d = if (facingRight) 1f else -1f
-        val y = base - j + bounce + if (duck) 12f*u else 0f
+        val actionFrame = if (player) playerAttackFrames else enemyAttackFrames
+        val actionProgress = if (attacking) (1f - actionFrame / 12f).coerceIn(0f, 1f) else 0f
+        val strike = if (attacking) kotlin.math.sin(actionProgress * Math.PI).toFloat().coerceAtLeast(0f) else 0f
+        val recoil = if (hit) kotlin.math.sin(animationFrame * .85f).toFloat() * 4f*u else 0f
+        val y = base - j + bounce + recoil + if (duck) 12f*u else 0f
         val ink = Color.rgb(13,12,19)
         val hair = Color.rgb(17,15,24)
         val hairHi = Color.rgb(48,43,58)
@@ -508,8 +512,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
         // Sombra no chão e pernas articuladas: a passada alterna de verdade.
         p.color=Color.argb(95,0,0,0)
         c.drawOval(RectF(x-34*u,base+1*u,x+34*u,base+9*u),p)
-        val legA = if (moving) swing*24f else 0f
-        val legB = if (moving) -swing*24f else 0f
+        val legA = if (moving) swing*24f else if (jump > 0f) -12f else 0f
+        val legB = if (moving) -swing*24f else if (jump > 0f) 18f else 0f
         if (kick) {
             limb(x-d*2*u,y-35*u,19*u,48*u,pants, -d*58f)
             limb(x+d*22*u,y-68*u,18*u,42*u,pantsHi, -d*82f)
@@ -563,10 +567,11 @@ private class FightView(context: android.content.Context, private val mode: Stri
             px(x-d*17*u,y-135*u,x-d*3*u,y-127*u,ink)
             px(x+d*4*u,y-139*u,x+d*20*u,y-131*u,ink)
         } else if (attacking && !kick) {
-            limb(x+d*22*u,y-119*u,16*u,34*u,skin,-d*75f)
-            px(x+d*29*u,y-133*u,x+d*51*u,y-119*u,ink)
-            px(x+d*32*u,y-130*u,x+d*48*u,y-122*u,skinHi)
-            px(x+d*46*u,y-133*u,x+d*57*u,y-119*u,skin)
+            val reach = strike * 24f*u
+            limb(x+d*(22f*u+reach*.45f),y-119*u,16*u,34*u,skin,-d*(75f+strike*12f))
+            px(x+d*(29f*u+reach),y-133*u,x+d*(51f*u+reach),y-119*u,ink)
+            px(x+d*(32f*u+reach),y-130*u,x+d*(48f*u+reach),y-122*u,skinHi)
+            px(x+d*(46f*u+reach),y-133*u,x+d*(57f*u+reach),y-119*u,skin)
         } else {
             limb(x+d*27*u,y-111*u,15*u,34*u,skin,-d*legA*.5f)
             px(x+d*20*u,y-96*u,x+d*35*u,y-86*u,ink)
