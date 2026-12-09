@@ -23,7 +23,15 @@ class MainActivity : Activity() {
     private fun showLobby() {
         setContentView(LobbyView(this) { choice ->
             when (choice) {
-                "play" -> setContentView(ModeView(this) { mode -> setContentView(FightView(this, mode) { showLobby() }) })
+                "play" -> setContentView(ModeView(this) { mode ->
+                    if (mode == "CONTRA IA") {
+                        setContentView(DifficultyView(this, { difficulty ->
+                            setContentView(FightView(this, "CONTRA IA|$difficulty") { showLobby() })
+                        }, { setContentView(ModeView(this) { next ->
+                            setContentView(FightView(this, next) { showLobby() })
+                        }) }))
+                    } else setContentView(FightView(this, mode) { showLobby() })
+                })
                 "character" -> setContentView(InfoView(this, "PERSONAGEM", "SELEÇÃO DE PERSONAGEM\nEM BREVE", ::showLobby))
                 "settings" -> setContentView(InfoView(this, "CONFIGURAÇÃO", "ÁUDIO: LIGADO\nCONTROLES: TOQUE", ::showLobby))
             }
@@ -98,6 +106,49 @@ private class ModeView(context: android.content.Context, val onMode: (String) ->
     }
 }
 
+private class DifficultyView(context: android.content.Context, val onDifficulty: (String) -> Unit, val onBack: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val levels = listOf("Easy", "Normal", "Hard", "Impossible", "Grandmaster")
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        c.drawColor(Color.rgb(13, 17, 34))
+        p.color = Color.rgb(255, 207, 65)
+        p.textSize = h * .065f
+        p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("CHOOSE DIFFICULTY", w / 2, h * .17f, p)
+        val colors = listOf(Color.rgb(55,155,95), Color.rgb(45,125,205), Color.rgb(190,135,45), Color.rgb(190,75,65), Color.rgb(125,65,175))
+        levels.forEachIndexed { i, level ->
+            val top = h * (.25f + i * .125f)
+            p.color = colors[i]
+            c.drawRoundRect(RectF(w*.16f, top, w*.84f, top+h*.095f), 20f, 20f, p)
+            p.color = Color.WHITE
+            p.textSize = h * .042f
+            c.drawText(level, w/2, top+h*.062f, p)
+        }
+        p.color = Color.rgb(75,85,110)
+        c.drawRoundRect(RectF(w*.25f,h*.91f,w*.75f,h*.985f),16f,16f,p)
+        p.color = Color.WHITE
+        p.textSize = h*.032f
+        c.drawText("BACK",w/2,h*.96f,p)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.action == MotionEvent.ACTION_DOWN) {
+            val y = e.y / height
+            levels.forEachIndexed { i, level ->
+                val top = .25f + i * .125f
+                if (y >= top && y <= top + .095f && e.x/width in .14f.. .86f) {
+                    onDifficulty(level)
+                    return true
+                }
+            }
+            if (y >= .90f) onBack()
+        }
+        return true
+    }
+}
+
 private class InfoView(
     context: android.content.Context,
     private val heading: String,
@@ -133,6 +184,9 @@ private class InfoView(
 private class FightView(context: android.content.Context, private val mode: String, private val onExit: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
+    private val difficulty = mode.substringAfter("|", "Normal")
+    private val attackInterval = when (difficulty) { "Easy" -> 150; "Normal" -> 110; "Hard" -> 80; "Impossible" -> 55; "Grandmaster" -> 35; else -> 110 }
+    private val attackDamage = when (difficulty) { "Easy" -> 2f; "Normal" -> 4f; "Hard" -> 6f; "Impossible" -> 8f; "Grandmaster" -> 11f; else -> 4f }
     private var hp1 = 100f
     private var hp2 = 100f
     private var hitFlash = 0
@@ -147,7 +201,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private val loop = object : Runnable {
         override fun run() {
             if (!paused) tick++
-            if (!paused && tick % 90 == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
+            if (!paused && tick % attackInterval == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - attackDamage); message = "A IA ($difficulty) ATACOU!" }
             if (!paused && hp2 <= 0 && mode=="TOURNAMENT" && wins < 2) {
                 wins++; round++; hp1=100f; hp2=100f; tick=0; message="PRÓXIMA RODADA!"
             }
@@ -170,7 +224,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
         for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
         text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.065f,Color.rgb(255,210,75))
-        text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA",w*.35f,h*.31f,h*.032f,Color.LTGRAY)
+        text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA - $difficulty",w*.35f,h*.31f,h*.032f,Color.LTGRAY)
         button(c,"II",w*.86f,h*.035f,w*.97f,h*.13f,Color.rgb(90,95,120))
         rect(c,w*.07f,h*.18f,w*.43f,h*.25f,Color.DKGRAY)
         rect(c,w*.57f,h*.18f,w*.93f,h*.25f,Color.DKGRAY)
