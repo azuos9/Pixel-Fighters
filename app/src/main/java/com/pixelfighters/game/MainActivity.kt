@@ -83,6 +83,7 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
 
 private class CharacterSelectView(context: android.content.Context, private val selected: String, private val onSelect: (String) -> Unit, private val onBack: () -> Unit) : View(context) {
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+    private var choice=selected
     private fun txt(c:Canvas,s:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE) {
         p.color=color; p.textSize=size; p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD); p.textAlign=Paint.Align.CENTER
         c.drawText(s,x,y,p)
@@ -101,17 +102,24 @@ private class CharacterSelectView(context: android.content.Context, private val 
         p.color=Color.WHITE; c.drawCircle(w*.66f,h*.49f,h*.067f,p)
         p.color=Color.rgb(35,83,160); c.drawCircle(w*.66f,h*.49f,h*.045f,p)
         p.color=Color.WHITE; c.drawCircle(w*.66f,h*.49f,h*.019f,p)
-        txt(c,"CAPITÃO AMÉRICA",w*.5f,h*.76f,h*.05f)
-        txt(c,if(selected=="CAPITÃO AMÉRICA") "SELECIONADO" else "TOQUE PARA SELECIONAR",w*.5f,h*.82f,h*.03f,Color.rgb(90,220,145))
+        txt(c,choice,w*.5f,h*.76f,h*.05f)
+        txt(c,"TOQUE NAS SETAS PARA TROCAR",w*.5f,h*.82f,h*.026f,Color.rgb(90,220,145))
+        txt(c,"◀                         ▶",w*.5f,h*.86f,h*.04f,Color.rgb(255,207,65))
         p.color=Color.rgb(75,85,110); c.drawRoundRect(RectF(w*.20f,h*.87f,w*.80f,h*.95f),18f,18f,p)
-        txt(c,"VOLTAR",w*.5f,h*.925f,h*.034f)
-        txt(c,"NOVOS LUTADORES EM BREVE",w*.5f,h*.985f,h*.023f,Color.GRAY)
+        txt(c,"CONFIRMAR",w*.5f,h*.925f,h*.034f)
     }
     override fun onTouchEvent(e:MotionEvent):Boolean {
-        if(e.action==MotionEvent.ACTION_DOWN) {
-            val y=e.y/height
-            if(y in .22f.. .85f) onSelect("CAPITÃO AMÉRICA")
-            else if(y>=.86f) onBack()
+        if(e.action==MotionEvent.ACTION_UP) {
+            val nx=e.x/width; val ny=e.y/height
+            if(ny in .80f.. .89f) {
+                choice=when(choice) {
+                    "CAPITÃO AMÉRICA" -> if(nx<.5f) "BATMAN" else "HOMEM DE FERRO"
+                    "HOMEM DE FERRO" -> if(nx<.5f) "CAPITÃO AMÉRICA" else "BATMAN"
+                    else -> if(nx<.5f) "HOMEM DE FERRO" else "CAPITÃO AMÉRICA"
+                }
+                invalidate()
+            } else if(ny>=.89f && ny<.97f) onSelect(choice)
+            else if(ny>=.97f) onBack()
         }
         return true
     }
@@ -357,17 +365,17 @@ private class FightView(context: android.content.Context, private val mode: Stri
         text(c,"STAMINA",w*.305f,h*.285f,h*.018f,Color.rgb(120,205,255))
         rect(c,w*.54f,h*.235f,w*.85f,h*.258f,Color.rgb(35,39,53),4f)
         rect(c,w*.54f,h*.235f,w*.54f+(w*.31f*70f/100f),h*.258f,Color.rgb(45,175,245),4f)
-        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA")
+        fighter(c,w*playerX,h*.66f,if(playerCharacter=="HOMEM DE FERRO") Color.rgb(190,55,45) else if(playerCharacter=="BATMAN") Color.rgb(48,53,70) else Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA")
         fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false,playerX >= enemyX)
         
-        button(c,"◀",w*.025f,h*.84f,w*.135f,h*.97f,Color.rgb(55,90,150))
-        button(c,"▶",w*.145f,h*.84f,w*.255f,h*.97f,Color.rgb(55,90,150))
-        button(c,"PULAR",w*.275f,h*.84f,w*.385f,h*.97f,Color.rgb(130,85,190))
-        button(c,"AGACHAR",w*.405f,h*.84f,w*.515f,h*.97f,Color.rgb(85,105,130))
-        button(c,"DEFESA",w*.535f,h*.84f,w*.645f,h*.97f,Color.rgb(55,145,120))
-        button(c,"SOCO",w*.665f,h*.84f,w*.775f,h*.97f,Color.rgb(190,75,65))
-        button(c,"CHUTE",w*.795f,h*.84f,w*.905f,h*.97f,Color.rgb(190,125,45))
-        button(c,if(rechargeCooldown>0) "..." else "REC.",w*.91f,h*.84f,w*.99f,h*.97f,if(rechargeCooldown>0) Color.DKGRAY else Color.rgb(35,145,205))
+        roundControl(c,"◀",w*.025f,h*.84f,w*.135f,h*.97f,Color.rgb(55,90,150))
+        roundControl(c,"▶",w*.145f,h*.84f,w*.255f,h*.97f,Color.rgb(55,90,150))
+        roundControl(c,"↑",w*.275f,h*.84f,w*.385f,h*.97f,Color.rgb(130,85,190))
+        roundControl(c,"↓",w*.405f,h*.84f,w*.515f,h*.97f,Color.rgb(85,105,130))
+        roundControl(c,"DEF",w*.535f,h*.84f,w*.645f,h*.97f,Color.rgb(55,145,120))
+        roundControl(c,"SOCO",w*.665f,h*.84f,w*.775f,h*.97f,Color.rgb(190,75,65))
+        roundControl(c,"CHUTE",w*.795f,h*.84f,w*.905f,h*.97f,Color.rgb(190,125,45))
+        roundControl(c,if(rechargeCooldown>0) "..." else "KI",w*.91f,h*.84f,w*.99f,h*.97f,if(rechargeCooldown>0) Color.DKGRAY else Color.rgb(35,145,205))
         text(c,if(sprinting) "SPRINT!" else "TOQUE DUPLO = SPRINT",w*.5f,h*.805f,h*.019f,Color.LTGRAY)
         if(rechargeFlash>0) text(c,"STAMINA RECUPERADA!",w*.5f,h*.37f,h*.03f,Color.CYAN)
         if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) if(mode=="TOURNAMENT" && wins>=2) "CAMPEÃO!" else "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.075f,Color.YELLOW)
@@ -446,6 +454,13 @@ private class FightView(context: android.content.Context, private val mode: Stri
             block(x-d*30*u,y-63*u,x-d*22*u,y-54*u,Color.rgb(205,45,52))
             block(x-d*28*u,y-61*u,x-d*24*u,y-57*u,Color.rgb(35,83,160))
         }
+    }
+    private fun roundControl(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
+        val cx=(l+r)/2f; val cy=(t+b)/2f; val radius=minOf((r-l)/2f,(b-t)/2f)*.94f
+        p.color=Color.rgb(255,205,55); c.drawCircle(cx,cy,radius,p)
+        p.color=Color.rgb(18,24,39); c.drawCircle(cx,cy,radius-4f,p)
+        p.color=color; c.drawCircle(cx,cy,radius-9f,p)
+        text(c,s,cx,cy+height*.012f,if(s.length>3) height*.019f else height*.033f)
     }
     private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
         rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.031f)
