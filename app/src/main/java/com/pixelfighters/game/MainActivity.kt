@@ -189,23 +189,51 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private val attackDamage = when (difficulty) { "Easy" -> 2f; "Normal" -> 4f; "Hard" -> 6f; "Impossible" -> 8f; "Grandmaster" -> 11f; else -> 4f }
     private var hp1 = 100f
     private var hp2 = 100f
-    private var hitFlash = 0
-    private var message = "TOQUE NOS BOTÕES PARA LUTAR"
+    private var message = "APROXIME-SE E LUTE!"
     private var playerX = 0.25f
     private var enemyX = 0.75f
     private var jump = 0f
+    private var jumpFrames = 0
+    private var playerAttackFrames = 0
+    private var enemyAttackFrames = 0
+    private var enemyStun = 0
+    private var blocking = false
     private var tick = 0
     private var paused = false
     private var round = 1
     private var wins = 0
+    private var lastPlayerAttack = 0
     private val loop = object : Runnable {
         override fun run() {
-            if (!paused) tick++
-            if (!paused && tick % attackInterval == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - attackDamage); message = "A IA ($difficulty) ATACOU!" }
-            if (!paused && hp2 <= 0 && mode=="TOURNAMENT" && wins < 2) {
-                wins++; round++; hp1=100f; hp2=100f; tick=0; message="PRÓXIMA RODADA!"
+            if (!paused) {
+                tick++
+                if (jumpFrames > 0) {
+                    jumpFrames--
+                    jump = 78f * (1f - kotlin.math.abs(1f - 2f * (jumpFrames / 22f)))
+                    if (jumpFrames == 0) jump = 0f
+                }
+                if (playerAttackFrames > 0) playerAttackFrames--
+                if (enemyAttackFrames > 0) enemyAttackFrames--
+                if (enemyStun > 0) enemyStun--
+                val distance = kotlin.math.abs(enemyX - playerX)
+                if (hp1 > 0 && hp2 > 0 && enemyStun == 0 && tick % 3 == 0) {
+                    if (distance > .145f) {
+                        enemyX += if (playerX > enemyX) .006f else -.006f
+                        enemyX = enemyX.coerceIn(.07f, .93f)
+                    } else if (tick % attackInterval == 0) {
+                        enemyAttackFrames = 9
+                        if (blocking) message = "DEFESA! BLOQUEIOU O ATAQUE"
+                        else {
+                            hp1 = max(0f, hp1 - attackDamage)
+                            message = "A IA ($difficulty) ATACOU!"
+                        }
+                    }
+                }
+                if (hp2 <= 0 && mode == "TOURNAMENT" && wins < 2) {
+                    wins++; round++; hp1 = 100f; hp2 = 100f; tick = 0
+                    playerX = .25f; enemyX = .75f; message = "PRÓXIMA RODADA!"
+                }
             }
-            if (hitFlash > 0) hitFlash--
             invalidate()
             handler.postDelayed(this, 33)
         }
@@ -223,22 +251,23 @@ private class FightView(context: android.content.Context, private val mode: Stri
         p.shader = null; c.drawColor(Color.rgb(20,24,42))
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
         for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
-        text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.065f,Color.rgb(255,210,75))
-        text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA - $difficulty",w*.35f,h*.31f,h*.032f,Color.LTGRAY)
+        text(c,"PIXEL FIGHTERS",w/2,h*.12f,h*.065f,Color.rgb(255,210,75))
+        text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA - $difficulty",w*.5f,h*.31f,h*.032f,Color.LTGRAY)
         button(c,"II",w*.86f,h*.035f,w*.97f,h*.13f,Color.rgb(90,95,120))
         rect(c,w*.07f,h*.18f,w*.43f,h*.25f,Color.DKGRAY)
         rect(c,w*.57f,h*.18f,w*.93f,h*.25f,Color.DKGRAY)
         rect(c,w*.07f,h*.18f,w*.07f+(w*.36f*hp1/100f),h*.25f,Color.rgb(60,210,110))
         rect(c,w*.57f,h*.18f,w*.57f+(w*.36f*hp2/100f),h*.25f,Color.rgb(235,75,75))
         text(c,"JOGADOR",w*.25f,h*.16f,h*.035f); text(c,"OPONENTE",w*.75f,h*.16f,h*.035f)
-        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump)
-        fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f)
-        text(c,message,w/2,h*.34f,h*.045f,Color.WHITE)
-        button(c,"◀",w*.12f,h*.84f,w*.25f,h*.97f,Color.rgb(55,90,150))
-        button(c,"▶",w*.27f,h*.84f,w*.40f,h*.97f,Color.rgb(55,90,150))
-        button(c,"PULAR",w*.55f,h*.84f,w*.70f,h*.97f,Color.rgb(130,85,190))
-        button(c,"SOCO",w*.73f,h*.84f,w*.88f,h*.97f,Color.rgb(190,75,65))
-        button(c,"CHUTE",w*.89f,h*.84f,w*.99f,h*.97f,Color.rgb(190,125,45))
+        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking)
+        fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false)
+        text(c,message,w/2,h*.39f,h*.036f,Color.WHITE)
+        button(c,"◀",w*.025f,h*.84f,w*.17f,h*.97f,Color.rgb(55,90,150))
+        button(c,"▶",w*.18f,h*.84f,w*.325f,h*.97f,Color.rgb(55,90,150))
+        button(c,"PULAR",w*.34f,h*.84f,w*.49f,h*.97f,Color.rgb(130,85,190))
+        button(c,"DEFESA",w*.505f,h*.84f,w*.66f,h*.97f,Color.rgb(55,145,120))
+        button(c,"SOCO",w*.675f,h*.84f,w*.82f,h*.97f,Color.rgb(190,75,65))
+        button(c,"CHUTE",w*.835f,h*.84f,w*.99f,h*.97f,Color.rgb(190,125,45))
         if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) if(mode=="TOURNAMENT" && wins>=2) "CAMPEÃO!" else "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.075f,Color.YELLOW)
         if(paused) {
             p.color=Color.argb(210,0,0,0); c.drawRect(0f,0f,w,h,p)
@@ -248,41 +277,66 @@ private class FightView(context: android.content.Context, private val mode: Stri
             button(c,"SAIR",w*.2f,h*.79f,w*.8f,h*.91f,Color.rgb(180,65,65))
         }
     }
-    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float) {
+    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean) {
         val y=base-j
         rect(c,x-18,y-94,x+18,y-48,color,14f)
         rect(c,x-24,y-48,x+24,y+4,color,10f)
         p.color=Color.rgb(245,205,165); c.drawCircle(x,y-112,19f,p)
         p.color=Color.BLACK; c.drawCircle(x+7,y-115,3f,p)
-        p.color=color; c.drawLine(x-12,y-34,x-30,y+8,p); c.drawLine(x+12,y-34,x+30,y+8,p)
-        p.strokeWidth=10f; c.drawLine(x-17,y-37,x-40,y-10,p); c.drawLine(x+17,y-37,x+40,y-10,p); p.strokeWidth=1f
+        p.color=color
+        c.drawLine(x-12,y-34,x-30,y+8,p); c.drawLine(x+12,y-34,x+30,y+8,p)
+        p.strokeWidth=11f
+        if (guarding) {
+            c.drawLine(x-17,y-38,x-8,y-82,p); c.drawLine(x+17,y-38,x+8,y-82,p)
+        } else if (attacking) {
+            c.drawLine(x+17,y-37,x+62,y-53,p); c.drawLine(x-17,y-37,x-30,y-10,p)
+        } else {
+            c.drawLine(x-17,y-37,x-40,y-10,p); c.drawLine(x+17,y-37,x+40,y-10,p)
+        }
+        p.strokeWidth=1f
     }
     private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
-        rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.035f)
+        rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.031f)
+    }
+    private fun attack(damage: Float, label: String) {
+        if (tick - lastPlayerAttack < 13) return
+        lastPlayerAttack = tick
+        if (kotlin.math.abs(enemyX - playerX) <= .19f) {
+            hp2 = max(0f, hp2 - damage)
+            playerAttackFrames = 10
+            enemyStun = 12
+            enemyX = (enemyX + if (enemyX >= playerX) .025f else -.025f).coerceIn(.07f,.93f)
+            message = label
+        } else message = "CHEGUE MAIS PERTO!"
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if(e.action==MotionEvent.ACTION_DOWN || e.action==MotionEvent.ACTION_MOVE) {
-            val x=e.x/width; val y=e.y/height
-            if(e.action==MotionEvent.ACTION_DOWN && !paused && y<.16f && x>.82f) { paused=true; invalidate(); return true }
-            if(e.action==MotionEvent.ACTION_DOWN && paused) {
-                when {
-                    y in .45f.. .61f -> paused=false
-                    y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; wins=0; round=1; message="LUTA REINICIADA"; paused=false }
-                    y>.77f -> { onExit(); return true }
-                }
-                invalidate(); return true
+        val x=e.x/width; val y=e.y/height
+        if(e.action==MotionEvent.ACTION_DOWN && !paused && y<.16f && x>.82f) { paused=true; blocking=false; invalidate(); return true }
+        if(e.action==MotionEvent.ACTION_DOWN && paused) {
+            when {
+                y in .45f.. .61f -> paused=false
+                y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; jumpFrames=0; wins=0; round=1; message="LUTA REINICIADA"; paused=false }
+                y>.77f -> { onExit(); return true }
             }
-            if(!paused && y>.80f && hp1>0 && hp2>0) {
+            invalidate(); return true
+        }
+        if (!paused && hp1>0 && hp2>0) {
+            if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) {
+                blocking = false
+                invalidate()
+                return true
+            }
+            if (y > .80f) {
                 when {
-                    x<.25f -> playerX=(playerX-.035f).coerceAtLeast(.12f)
-                    x<.43f -> playerX=(playerX+.035f).coerceAtMost(.48f)
-                    x<.72f -> { jump=65f; handler.postDelayed({jump=0f},350) }
-                    x<.88f -> { hp2=max(0f,hp2-12f); message="SOCO!"; hitFlash=5 }
-                    else -> { hp2=max(0f,hp2-18f); message="CHUTE ESPECIAL!" }
+                    x < .175f -> playerX=(playerX-.018f).coerceAtLeast(.04f)
+                    x < .33f -> playerX=(playerX+.018f).coerceAtMost(.96f)
+                    x < .50f -> if (e.action==MotionEvent.ACTION_DOWN && jumpFrames==0) jumpFrames=44
+                    x < .67f -> { blocking=true; message="DEFENDENDO!" }
+                    x < .83f -> if(e.action==MotionEvent.ACTION_DOWN) attack(10f,"SOCO!")
+                    else -> if(e.action==MotionEvent.ACTION_DOWN) attack(16f,"CHUTE!")
                 }
                 invalidate()
             }
-            return true
         }
         return true
     }
