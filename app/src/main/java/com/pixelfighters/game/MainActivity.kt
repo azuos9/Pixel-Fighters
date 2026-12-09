@@ -18,7 +18,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
-        showLobby()
+        setContentView(LoadingView(this))
+        Handler(Looper.getMainLooper()).postDelayed({ showLobby() }, 1800)
     }
 
     private fun showLobby() {
@@ -45,6 +46,51 @@ class MainActivity : Activity() {
     }
 }
 
+
+private class LoadingView(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val handler = Handler(Looper.getMainLooper())
+    private var progress = 0f
+    private val animation = object : Runnable {
+        override fun run() {
+            progress = (progress + 0.035f).coerceAtMost(1f)
+            invalidate()
+            if (progress < 1f) handler.postDelayed(this, 45)
+        }
+    }
+    init { handler.post(animation) }
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        canvas.drawColor(Color.rgb(7, 11, 25))
+        paint.color = Color.rgb(25, 39, 68)
+        canvas.drawCircle(w*.5f, h*.42f, h*.28f, paint)
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        paint.color = Color.rgb(255, 207, 65)
+        paint.textSize = h*.095f
+        canvas.drawText("UNIVERSO", w*.5f, h*.39f, paint)
+        paint.color = Color.WHITE
+        paint.textSize = h*.105f
+        canvas.drawText("INFINITO", w*.5f, h*.51f, paint)
+        paint.color = Color.LTGRAY
+        paint.textSize = h*.027f
+        canvas.drawText("PREPARANDO A ARENA...", w*.5f, h*.72f, paint)
+        val left=w*.28f; val right=w*.72f; val top=h*.77f; val bottom=h*.805f
+        paint.color=Color.rgb(35,45,65)
+        canvas.drawRoundRect(RectF(left,top,right,bottom),18f,18f,paint)
+        paint.color=Color.rgb(255,190,55)
+        canvas.drawRoundRect(RectF(left,top,left+(right-left)*progress,bottom),18f,18f,paint)
+        paint.color=Color.WHITE
+        paint.textSize=h*.022f
+        canvas.drawText((progress*100).toInt().toString()+"%",w*.5f,h*.86f,paint)
+    }
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacks(animation)
+        super.onDetachedFromWindow()
+    }
+}
+
 private class LobbyView(context: android.content.Context, val onChoice: (String) -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private fun label(c:Canvas,s:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE) {
@@ -58,11 +104,11 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
         val w=width.toFloat(); val h=height.toFloat()
         c.drawColor(Color.rgb(9,13,27))
         p.color=Color.rgb(20,30,53); c.drawCircle(w*.5f,h*.34f,w*.42f,p)
-        label(c,"VERSÃO 0.001.1",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
+        label(c,"VERSÃO 0.001.2",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
         p.color=Color.rgb(55,68,96); c.drawCircle(w*.91f,h*.075f,h*.045f,p)
         label(c,"⚙",w*.91f,h*.091f,h*.055f)
-        label(c,"PIXEL",w*.5f,h*.25f,h*.13f,Color.rgb(255,207,65))
-        label(c,"FIGHTERS",w*.5f,h*.36f,h*.075f)
+        label(c,"UNIVERSO",w*.5f,h*.25f,h*.105f,Color.rgb(255,207,65))
+        label(c,"INFINITO",w*.5f,h*.36f,h*.085f)
         label(c,"ESCOLHA UMA OPÇÃO",w*.5f,h*.51f,h*.033f,Color.LTGRAY)
         panel(c,w*.12f,h*.57f,w*.88f,h*.72f,Color.rgb(35,112,205))
         label(c,"PLAY GAME",w*.5f,h*.665f,h*.06f)
@@ -366,7 +412,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
         p.shader = null; c.drawColor(Color.rgb(20,24,42))
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
         for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
-        text(c,"PIXEL FIGHTERS",w/2,h*.12f,h*.065f,Color.rgb(255,210,75))
+        text(c,"UNIVERSO INFINITO",w/2,h*.12f,h*.065f,Color.rgb(255,210,75))
         text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA - $difficulty",w*.5f,h*.31f,h*.032f,Color.LTGRAY)
         button(c,"II",w*.86f,h*.035f,w*.97f,h*.13f,Color.rgb(90,95,120))
         // Retratos nos cantos; HP em cima e stamina logo abaixo.
