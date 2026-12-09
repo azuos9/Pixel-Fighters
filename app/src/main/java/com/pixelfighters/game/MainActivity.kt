@@ -84,6 +84,8 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
 private class CharacterSelectView(context: android.content.Context, private val selected: String, private val onSelect: (String) -> Unit, private val onBack: () -> Unit) : View(context) {
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
     private var choice=selected
+    private var downX=0f
+    private var downY=0f
     private fun txt(c:Canvas,s:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE) {
         p.color=color; p.textSize=size; p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD); p.textAlign=Paint.Align.CENTER
         c.drawText(s,x,y,p)
@@ -109,7 +111,12 @@ private class CharacterSelectView(context: android.content.Context, private val 
         txt(c,"CONFIRMAR",w*.5f,h*.925f,h*.034f)
     }
     override fun onTouchEvent(e:MotionEvent):Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN) {
+            downX=e.x; downY=e.y
+            return true
+        }
         if(e.action==MotionEvent.ACTION_UP) {
+            if(kotlin.math.abs(e.x-downX)>24f || kotlin.math.abs(e.y-downY)>24f) return true
             val nx=e.x/width; val ny=e.y/height
             if(ny in .80f.. .89f) {
                 choice=when(choice) {
