@@ -58,7 +58,7 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
         val w=width.toFloat(); val h=height.toFloat()
         c.drawColor(Color.rgb(9,13,27))
         p.color=Color.rgb(20,30,53); c.drawCircle(w*.5f,h*.34f,w*.42f,p)
-        label(c,"VERSÃO 0.000.9",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
+        label(c,"VERSÃO 0.001.1",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
         p.color=Color.rgb(55,68,96); c.drawCircle(w*.91f,h*.075f,h*.045f,p)
         label(c,"⚙",w*.91f,h*.091f,h*.055f)
         label(c,"PIXEL",w*.5f,h*.25f,h*.13f,Color.rgb(255,207,65))
@@ -299,6 +299,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private var powerFrames = 0
     private var lastMoveTap = 0L
     private var sprinting = false
+    private val pressedControls = linkedMapOf<Int, String>()
+    private var moveDirection = 0
     private var animationFrame = 0
     private var tick = 0
     private var paused = false
@@ -314,6 +316,11 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 if (rechargeFlash > 0) rechargeFlash--
                 if (powerFrames > 0) powerFrames--
                 if (stamina < 100f) stamina = (stamina + 0.16f).coerceAtMost(100f)
+                // Movimento contínuo: permanece andando enquanto o dedo segura a direção.
+                if (moveDirection != 0 && hp1 > 0f && hp2 > 0f) {
+                    val speed = if (sprinting) 0.017f else 0.0095f
+                    playerX = (playerX + moveDirection * speed).coerceIn(.04f, .96f)
+                }
                 if (jumpFrames > 0) {
                     jumpFrames--
                     val t = 1f - (jumpFrames / 36f)
@@ -487,11 +494,25 @@ private class FightView(context: android.content.Context, private val mode: Stri
         }
     }
     private fun roundControl(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
-        val cx=(l+r)/2f; val cy=(t+b)/2f; val radius=minOf((r-l)/2f,(b-t)/2f)*.94f
-        p.color=Color.rgb(255,205,55); c.drawCircle(cx,cy,radius,p)
-        p.color=Color.rgb(18,24,39); c.drawCircle(cx,cy,radius-4f,p)
-        p.color=color; c.drawCircle(cx,cy,radius-9f,p)
-        text(c,s,cx,cy+height*.012f,if(s.length>3) height*.019f else height*.033f)
+        val cx=(l+r)/2f; val cy=(t+b)/2f
+        val radius=minOf((r-l)/2f,(b-t)/2f)*.88f
+        val key=when(s) {
+            "◀" -> "LEFT"; "▶" -> "RIGHT"; "↑" -> "JUMP"; "↓" -> "CROUCH"
+            "DEF" -> "BLOCK"; "SOCO" -> "PUNCH"; "CHUTE" -> "KICK"; "PODER" -> "POWER"
+            else -> ""
+        }
+        val active=key.isNotEmpty() && pressedControls.values.contains(key)
+        val scale=if(active) .92f else 1f
+        val rr=radius*scale
+        // Botão arcade original: aro metálico, borda escura, face colorida e brilho superior.
+        p.color=Color.rgb(5,9,18); c.drawRoundRect(RectF(cx-rr-4f,cy-rr+5f,cx+rr+4f,cy+rr+7f),rr*.42f,rr*.42f,p)
+        p.color=Color.rgb(255,205,65); c.drawRoundRect(RectF(cx-rr-3f,cy-rr-3f,cx+rr+3f,cy+rr+3f),rr*.42f,rr*.42f,p)
+        p.color=Color.rgb(24,31,48); c.drawRoundRect(RectF(cx-rr,cy-rr,cx+rr,cy+rr),rr*.40f,rr*.40f,p)
+        p.color=if(active) Color.rgb(235,235,245) else color
+        c.drawRoundRect(RectF(cx-rr+5f,cy-rr+5f,cx+rr-5f,cy+rr-5f),rr*.36f,rr*.36f,p)
+        p.color=Color.argb(if(active) 105 else 65,255,255,255)
+        c.drawRoundRect(RectF(cx-rr*.55f,cy-rr*.72f,cx+rr*.55f,cy-rr*.48f),rr*.12f,rr*.12f,p)
+        text(c,s,cx,cy+height*(if(s.length>3) .008f else .012f),if(s.length>3) height*.018f else height*.032f,Color.WHITE)
     }
     private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
         rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.031f)
@@ -511,43 +532,86 @@ private class FightView(context: android.content.Context, private val mode: Stri
             message = ""
         } else message = ""
     }
+    private fun controlAt(x:Float,y:Float):String? {
+        fun hit(cx:Float,cy:Float)=kotlin.math.abs(x-cx)<.075f && kotlin.math.abs(y-cy)<.09f
+        return when {
+            hit(.095f,.925f) -> "LEFT"
+            hit(.265f,.925f) -> "RIGHT"
+            hit(.18f,.795f) -> "JUMP"
+            hit(.18f,.94f) -> "CROUCH"
+            hit(.685f,.925f) -> "BLOCK"
+            hit(.815f,.795f) -> "PUNCH"
+            hit(.915f,.925f) -> "KICK"
+            hit(.815f,.94f) -> "POWER"
+            else -> null
+        }
+    }
+    private fun updateHeldControls() {
+        val direction=pressedControls.values.lastOrNull { it=="LEFT" || it=="RIGHT" }
+        moveDirection=when(direction) { "LEFT" -> -1; "RIGHT" -> 1; else -> 0 }
+        blocking=pressedControls.values.contains("BLOCK")
+        crouching=pressedControls.values.contains("CROUCH")
+        if(moveDirection==0) sprinting=false
+    }
+    private fun pressControl(pointerId:Int,x:Float,y:Float) {
+        val control=controlAt(x,y) ?: return
+        pressedControls[pointerId]=control
+        when(control) {
+            "LEFT","RIGHT" -> {
+                val now=System.currentTimeMillis()
+                sprinting=now-lastMoveTap in 1..330
+                lastMoveTap=now
+            }
+            "JUMP" -> if(jumpFrames==0) jumpFrames=36
+            "PUNCH" -> attack(10f,"SOCO!")
+            "KICK" -> attack(16f,"CHUTE!")
+            "POWER" -> if(stamina>=25f && rechargeCooldown==0) {
+                stamina-=25f; powerFrames=18; rechargeCooldown=28; rechargeFlash=18
+                if(kotlin.math.abs(enemyX-playerX)<.30f) { hp2=max(0f,hp2-24f); enemyStun=25 }
+            }
+        }
+        updateHeldControls()
+    }
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val x=e.x/width; val y=e.y/height
-        if(e.action==MotionEvent.ACTION_DOWN && !paused && y<.16f && x>.82f) { paused=true; blocking=false; invalidate(); return true }
-        if(e.action==MotionEvent.ACTION_DOWN && paused) {
+        val action=e.actionMasked
+        val index=e.actionIndex
+        val x=e.getX(index)/width
+        val y=e.getY(index)/height
+        if(action==MotionEvent.ACTION_DOWN && !paused && y<.16f && x>.82f) {
+            paused=true; pressedControls.clear(); updateHeldControls(); invalidate(); return true
+        }
+        if(action==MotionEvent.ACTION_DOWN && paused) {
             when {
                 y in .45f.. .61f -> paused=false
-                y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; jumpFrames=0; wins=0; round=1; message=""; paused=false }
+                y in .61f.. .77f -> {
+                    hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f
+                    jump=0f; jumpFrames=0; wins=0; round=1; message=""; paused=false
+                    pressedControls.clear(); updateHeldControls()
+                }
                 y>.77f -> { onExit(); return true }
             }
             invalidate(); return true
         }
-        if (!paused && hp1>0 && hp2>0) {
-            if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) {
-                blocking = false; crouching = false; sprinting = false
-                invalidate()
-                return true
-            }
-            if (e.action==MotionEvent.ACTION_DOWN) {
-                fun hit(cx:Float,cy:Float)=kotlin.math.abs(x-cx)<.075f && kotlin.math.abs(y-cy)<.09f
-                when {
-                    hit(.095f,.925f) || hit(.265f,.925f) -> {
-                        val dir=if(x<.18f) -1f else 1f
-                        val now=System.currentTimeMillis()
-                        sprinting=now-lastMoveTap<330
-                        lastMoveTap=now
-                        val speed=if(sprinting) .045f else .018f
-                        playerX=(playerX+dir*speed).coerceIn(.04f,.96f)
-                    }
-                    hit(.18f,.795f) -> if(jumpFrames==0) jumpFrames=36
-                    hit(.18f,.94f) -> { crouching=true; blocking=false }
-                    hit(.685f,.925f) -> { blocking=true; crouching=false }
-                    hit(.815f,.795f) -> attack(10f,"SOCO!")
-                    hit(.915f,.925f) -> attack(16f,"CHUTE!")
-                    hit(.815f,.94f) -> if(stamina>=25f && rechargeCooldown==0) { stamina-=25f; powerFrames=18; rechargeCooldown=28; rechargeFlash=18; if(kotlin.math.abs(enemyX-playerX)<.30f) { hp2=max(0f,hp2-24f); enemyStun=25 } }
+        if(!paused && hp1>0f && hp2>0f) {
+            when(action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                    pressControl(e.getPointerId(index),x,y)
+                    invalidate()
                 }
-                invalidate()
+                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
+                    pressedControls.remove(e.getPointerId(index))
+                    updateHeldControls()
+                    invalidate()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pressedControls.clear()
+                    updateHeldControls()
+                    invalidate()
+                }
+                MotionEvent.ACTION_MOVE -> { /* mantém cada botão pressionado até o dedo subir */ }
             }
+        } else if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL) {
+            pressedControls.clear(); updateHeldControls()
         }
         return true
     }
