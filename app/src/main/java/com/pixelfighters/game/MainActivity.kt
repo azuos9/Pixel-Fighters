@@ -23,7 +23,7 @@ class MainActivity : Activity() {
     private fun showLobby() {
         setContentView(LobbyView(this) { choice ->
             when (choice) {
-                "play" -> setContentView(FightView(this))
+                "play" -> setContentView(ModeView(this) { mode -> setContentView(FightView(this, mode) { showLobby() }) })
                 "character" -> setContentView(InfoView(this, "PERSONAGEM", "SELEÇÃO DE PERSONAGEM\nEM BREVE", ::showLobby))
                 "settings" -> setContentView(InfoView(this, "CONFIGURAÇÃO", "ÁUDIO: LIGADO\nCONTROLES: TOQUE", ::showLobby))
             }
@@ -75,6 +75,29 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
     }
 }
 
+private class ModeView(context: android.content.Context, val onMode: (String) -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(c: Canvas) {
+        val w=width.toFloat(); val h=height.toFloat()
+        c.drawColor(Color.rgb(13,17,34))
+        p.color=Color.rgb(255,207,65); p.textSize=h*.075f; p.typeface=Typeface.DEFAULT_BOLD; p.textAlign=Paint.Align.CENTER
+        c.drawText("MODO DE JOGO",w/2,h*.22f,p)
+        p.color=Color.rgb(40,135,230); c.drawRoundRect(RectF(w*.15f,h*.38f,w*.85f,h*.55f),22f,22f,p)
+        p.color=Color.WHITE; p.textSize=h*.05f; c.drawText("CONTRA IA",w/2,h*.485f,p)
+        p.color=Color.rgb(115,75,175); c.drawRoundRect(RectF(w*.15f,h*.61f,w*.85f,h*.78f),22f,22f,p)
+        p.color=Color.WHITE; c.drawText("TOURNAMENT",w/2,h*.715f,p)
+        p.color=Color.GRAY; p.textSize=h*.032f; c.drawText("TOQUE PARA ESCOLHER",w/2,h*.88f,p)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN) {
+            val y=e.y/height
+            if(y in .35f.. .57f) onMode("CONTRA IA")
+            else if(y in .59f.. .80f) onMode("TOURNAMENT")
+        }
+        return true
+    }
+}
+
 private class InfoView(
     context: android.content.Context,
     private val heading: String,
@@ -107,7 +130,7 @@ private class InfoView(
     }
 }
 
-private class FightView(context: android.content.Context) : View(context) {
+private class FightView(context: android.content.Context, private val mode: String, private val onExit: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
     private var hp1 = 100f
@@ -118,10 +141,16 @@ private class FightView(context: android.content.Context) : View(context) {
     private var enemyX = 0.75f
     private var jump = 0f
     private var tick = 0
+    private var paused = false
+    private var round = 1
+    private var wins = 0
     private val loop = object : Runnable {
         override fun run() {
-            tick++
-            if (tick % 90 == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
+            if (!paused) tick++
+            if (!paused && tick % 90 == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
+            if (!paused && hp2 <= 0 && mode=="TOURNAMENT" && wins < 2) {
+                wins++; round++; hp1=100f; hp2=100f; tick=0; message="PRÓXIMA RODADA!"
+            }
             if (hitFlash > 0) hitFlash--
             invalidate()
             handler.postDelayed(this, 33)
@@ -140,7 +169,9 @@ private class FightView(context: android.content.Context) : View(context) {
         p.shader = null; c.drawColor(Color.rgb(20,24,42))
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
         for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
-        text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.075f,Color.rgb(255,210,75))
+        text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.065f,Color.rgb(255,210,75))
+        text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA",w*.35f,h*.31f,h*.032f,Color.LTGRAY)
+        button(c,"II",w*.86f,h*.035f,w*.97f,h*.13f,Color.rgb(90,95,120))
         rect(c,w*.07f,h*.18f,w*.43f,h*.25f,Color.DKGRAY)
         rect(c,w*.57f,h*.18f,w*.93f,h*.25f,Color.DKGRAY)
         rect(c,w*.07f,h*.18f,w*.07f+(w*.36f*hp1/100f),h*.25f,Color.rgb(60,210,110))
@@ -154,7 +185,14 @@ private class FightView(context: android.content.Context) : View(context) {
         button(c,"PULAR",w*.55f,h*.84f,w*.70f,h*.97f,Color.rgb(130,85,190))
         button(c,"SOCO",w*.73f,h*.84f,w*.88f,h*.97f,Color.rgb(190,75,65))
         button(c,"CHUTE",w*.89f,h*.84f,w*.99f,h*.97f,Color.rgb(190,125,45))
-        if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.09f,Color.YELLOW)
+        if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) if(mode=="TOURNAMENT" && wins>=2) "CAMPEÃO!" else "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.075f,Color.YELLOW)
+        if(paused) {
+            p.color=Color.argb(210,0,0,0); c.drawRect(0f,0f,w,h,p)
+            text(c,"JOGO PAUSADO",w/2,h*.35f,h*.07f,Color.YELLOW)
+            button(c,"CONTINUAR",w*.2f,h*.47f,w*.8f,h*.59f,Color.rgb(40,135,120))
+            button(c,"REINICIAR",w*.2f,h*.63f,w*.8f,h*.75f,Color.rgb(40,135,230))
+            button(c,"SAIR",w*.2f,h*.79f,w*.8f,h*.91f,Color.rgb(180,65,65))
+        }
     }
     private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float) {
         val y=base-j
@@ -171,7 +209,16 @@ private class FightView(context: android.content.Context) : View(context) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if(e.action==MotionEvent.ACTION_DOWN || e.action==MotionEvent.ACTION_MOVE) {
             val x=e.x/width; val y=e.y/height
-            if(y>.80f && hp1>0 && hp2>0) {
+            if(e.action==MotionEvent.ACTION_DOWN && !paused && y<.16f && x>.82f) { paused=true; invalidate(); return true }
+            if(e.action==MotionEvent.ACTION_DOWN && paused) {
+                when {
+                    y in .45f.. .61f -> paused=false
+                    y in .61f.. .77f -> { hp1=100f; hp2=100f; tick=0; playerX=.25f; enemyX=.75f; jump=0f; wins=0; round=1; message="LUTA REINICIADA"; paused=false }
+                    y>.77f -> { onExit(); return true }
+                }
+                invalidate(); return true
+            }
+            if(!paused && y>.80f && hp1>0 && hp2>0) {
                 when {
                     x<.25f -> playerX=(playerX-.035f).coerceAtLeast(.12f)
                     x<.43f -> playerX=(playerX+.035f).coerceAtMost(.48f)
