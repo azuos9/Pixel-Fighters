@@ -1,0 +1,106 @@
+package com.pixelfighters.game
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Color
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import kotlin.math.max
+
+class MainActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = 5894 or 1024 or 512
+        setContentView(FightView())
+    }
+}
+
+private class FightView : View(thisContextHack()) {
+    companion object { private lateinit var ctx: android.content.Context }
+    constructor(context: android.content.Context, dummy: Unit = Unit) : this() { ctx = context }
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val handler = Handler(Looper.getMainLooper())
+    private var hp1 = 100f
+    private var hp2 = 100f
+    private var hitFlash = 0
+    private var message = "TOQUE NOS BOTÕES PARA LUTAR"
+    private var playerX = 0.25f
+    private var enemyX = 0.75f
+    private var jump = 0f
+    private var enemyMove = 1
+    private var tick = 0
+    private val loop = object : Runnable {
+        override fun run() {
+            tick++
+            if (tick % 90 == 0 && hp1 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
+            if (hitFlash > 0) hitFlash--
+            invalidate()
+            handler.postDelayed(this, 33)
+        }
+    }
+    init { handler.post(loop) }
+    private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int = Color.WHITE) {
+        p.color = color; p.textSize = size; p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD); p.textAlign = Paint.Align.CENTER
+        c.drawText(s, x, y, p)
+    }
+    private fun rect(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int, radius: Float = 12f) {
+        p.color = color; c.drawRoundRect(RectF(l,t,r,b),radius,radius,p)
+    }
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        p.shader = null; p.color = Color.rgb(20,24,42); c.drawColor(Color.rgb(20,24,42))
+        rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
+        for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,w,p) }
+        text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.075f,Color.rgb(255,210,75))
+        rect(c,w*.07f,h*.18f,w*.43f,h*.25f,Color.DKGRAY)
+        rect(c,w*.57f,h*.18f,w*.93f,h*.25f,Color.DKGRAY)
+        rect(c,w*.07f,h*.18f,w*.07f+(w*.36f*hp1/100f),h*.25f,Color.rgb(60,210,110))
+        rect(c,w*.57f,h*.18f,w*.57f+(w*.36f*hp2/100f),h*.25f,Color.rgb(235,75,75))
+        text(c,"JOGADOR",w*.25f,h*.16f,h*.035f); text(c,"OPONENTE",w*.75f,h*.16f,h*.035f)
+        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump)
+        fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f)
+        text(c,message,w/2,h*.34f,h*.045f,Color.WHITE)
+        button(c,"◀",w*.12f,h*.84f,w*.25f,h*.97f,Color.rgb(55,90,150))
+        button(c,"▶",w*.27f,h*.84f,w*.40f,h*.97f,Color.rgb(55,90,150))
+        button(c,"PULAR",w*.55f,h*.84f,w*.70f,h*.97f,Color.rgb(130,85,190))
+        button(c,"SOCO",w*.73f,h*.84f,w*.88f,h*.97f,Color.rgb(190,75,65))
+        button(c,"CHUTE",w*.89f,h*.84f,w*.99f,h*.97f,Color.rgb(190,125,45))
+        if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.09f,Color.YELLOW)
+    }
+    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float) {
+        val y=base-j
+        rect(c,x-18,y-94,x+18,y-48,color,14f)
+        rect(c,x-24,y-48,x+24,y+4,color,10f)
+        p.color=Color.rgb(245,205,165); c.drawCircle(x,y-112,19f,p)
+        p.color=Color.BLACK; c.drawCircle(x+7,y-115,3f,p)
+        p.color=color; c.drawLine(x-12,y-34,x-30,y+8,p); c.drawLine(x+12,y-34,x+30,y+8,p)
+        p.strokeWidth=10f; c.drawLine(x-17,y-37,x-40,y-10,p); c.drawLine(x+17,y-37,x+40,y-10,p); p.strokeWidth=1f
+    }
+    private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
+        rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.035f)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN || e.action==MotionEvent.ACTION_MOVE) {
+            val x=e.x/width; val y=e.y/height
+            if(y>.80f && hp1>0 && hp2>0) {
+                when {
+                    x<.25f -> playerX=(playerX-.035f).coerceAtLeast(.12f)
+                    x<.43f -> playerX=(playerX+.035f).coerceAtMost(.48f)
+                    x<.72f -> { jump=65f; handler.postDelayed({jump=0f},350) }
+                    x<.88f -> { hp2=max(0f,hp2-12f); message="SOCO!"; hitFlash=5 }
+                    else -> { hp2=max(0f,hp2-18f); message="CHUTE ESPECIAL!" }
+                }
+                invalidate()
+            }
+            return true
+        }
+        return true
+    }
+}
+private fun thisContextHack(): android.content.Context = throw IllegalStateException("Use context constructor")
