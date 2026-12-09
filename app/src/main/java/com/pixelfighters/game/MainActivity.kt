@@ -472,71 +472,86 @@ private class FightView(context: android.content.Context, private val mode: Stri
         val player=(x-width*playerX).let { kotlin.math.abs(it)<2f }
         val duck=player && crouching
         val bob=if(j==0f && !duck && animationFrame%24<12) 2f*u else 0f
-        val y=base-j+bob+(if(duck) 15f*u else 0f)
+        val y=base-j+bob+(if(duck) 13f*u else 0f)
         val d=if(facingRight) 1f else -1f
         val skin=Color.rgb(238,190,150)
-        val ink=Color.rgb(17,20,31)
+        val ink=Color.rgb(15,18,29)
+        val shade=Color.rgb(34,40,58)
         val suit=if(captain) Color.rgb(35,83,160) else color
-        fun block(l:Float,t:Float,r:Float,b:Float,col:Int) { p.color=col; c.drawRect(l,t,r,b,p) }
-        block(x-35*u,base+2*u,x+35*u,base+10*u,Color.argb(105,0,0,0))
-        // Pernas em blocos com pequenos quadros alternados de caminhada.
-        val stride=if(animationFrame%18<9) 4f*u else -4f*u
-        block(x-19*u,y-40*u,x-4*u,y-10*u,ink)
-        block(x-16*u,y-38*u,x-7*u,y-12*u,Color.rgb(38,47,68))
-        block(x-27*u,y-11*u+stride,x-3*u,y+1*u+stride,ink)
-        block(x+4*u,y-40*u,x+19*u,y-10*u,ink)
-        block(x+7*u,y-38*u,x+16*u,y-12*u,Color.rgb(38,47,68))
-        block(x+3*u,y-11*u-stride,x+29*u,y+1*u-stride,ink)
-        // Tronco, cinto, ombros e detalhes do uniforme.
-        block(x-22*u,y-96*u,x+22*u,y-34*u,ink)
-        block(x-18*u,y-92*u,x+18*u,y-38*u,suit)
-        block(x-22*u,y-88*u,x-14*u,y-77*u,Color.rgb(90,155,235))
-        block(x+14*u,y-88*u,x+22*u,y-77*u,Color.rgb(90,155,235))
-        block(x-17*u,y-48*u,x+17*u,y-39*u,Color.rgb(225,185,65))
-        // Braços mudam conforme ataque ou defesa.
+        fun px(l:Float,t:Float,r:Float,b:Float,col:Int) { p.color=col; c.drawRect(l,t,r,b,p) }
+        px(x-32*u,base+2*u,x+32*u,base+9*u,Color.argb(100,0,0,0))
+        val walk=if(animationFrame%18<9) 5f*u else -5f*u
+        // Botas e pernas com silhueta atlética em pixel art.
+        px(x-18*u,y-43*u,x-3*u,y-13*u,ink)
+        px(x-16*u,y-41*u,x-6*u,y-14*u,shade)
+        px(x-22*u,y-14*u+walk,x-2*u,y+1*u+walk,ink)
+        px(x-24*u,y-4*u+walk,x-1*u,y+2*u+walk,suit)
+        px(x+3*u,y-43*u,x+18*u,y-13*u,ink)
+        px(x+6*u,y-41*u,x+16*u,y-14*u,shade)
+        px(x+2*u,y-14*u-walk,x+23*u,y+1*u-walk,ink)
+        px(x+2*u,y-4*u-walk,x+25*u,y+2*u-walk,suit)
+        // Tronco com ombros largos, cintura definida e placas de roupa.
+        px(x-23*u,y-105*u,x+23*u,y-39*u,ink)
+        px(x-20*u,y-101*u,x+20*u,y-43*u,suit)
+        px(x-28*u,y-99*u,x-17*u,y-82*u,ink)
+        px(x+17*u,y-99*u,x+28*u,y-82*u,ink)
+        px(x-25*u,y-96*u,x-18*u,y-84*u,suit)
+        px(x+18*u,y-96*u,x+25*u,y-84*u,suit)
+        px(x-15*u,y-80*u,x+15*u,y-48*u,Color.rgb(0,0,0))
+        px(x-13*u,y-78*u,x+13*u,y-49*u,suit)
+        px(x-17*u,y-47*u,x+17*u,y-39*u,Color.rgb(225,185,65))
+        px(x-5*u,y-47*u,x+5*u,y-39*u,Color.rgb(245,220,125))
+        // Braços articulados: pose varia com ataque e defesa.
         if(guarding) {
-            block(x+d*11*u,y-88*u,x+d*25*u,y-69*u,suit)
-            block(x+d*19*u,y-112*u,x+d*31*u,y-81*u,skin)
-            block(x+d*18*u,y-116*u,x+d*32*u,y-103*u,Color.rgb(235,205,75))
+            px(x+d*12*u,y-94*u,x+d*27*u,y-77*u,ink)
+            px(x+d*14*u,y-92*u,x+d*24*u,y-79*u,suit)
+            px(x+d*20*u,y-119*u,x+d*34*u,y-91*u,ink)
+            px(x+d*22*u,y-116*u,x+d*31*u,y-94*u,skin)
+            px(x+d*18*u,y-123*u,x+d*34*u,y-113*u,Color.rgb(235,205,75))
         } else if(attacking) {
-            block(x+d*12*u,y-84*u,x+d*39*u,y-68*u,suit)
-            block(x+d*35*u,y-76*u,x+d*57*u,y-62*u,skin)
-            block(x+d*51*u,y-77*u,x+d*64*u,y-60*u,Color.rgb(235,205,75))
+            px(x+d*13*u,y-91*u,x+d*39*u,y-73*u,ink)
+            px(x+d*16*u,y-88*u,x+d*37*u,y-76*u,suit)
+            px(x+d*34*u,y-81*u,x+d*59*u,y-65*u,ink)
+            px(x+d*37*u,y-78*u,x+d*55*u,y-68*u,skin)
+            px(x+d*53*u,y-81*u,x+d*66*u,y-63*u,skin)
         } else {
-            block(x-d*24*u,y-84*u,x-d*13*u,y-61*u,suit)
-            block(x-d*30*u,y-65*u,x-d*19*u,y-48*u,skin)
-            block(x+d*13*u,y-84*u,x+d*25*u,y-62*u,suit)
-            block(x+d*21*u,y-65*u,x+d*33*u,y-49*u,skin)
-            block(x+d*25*u,y-52*u,x+d*36*u,y-41*u,Color.rgb(235,205,75))
+            px(x-d*27*u,y-94*u,x-d*13*u,y-65*u,ink)
+            px(x-d*24*u,y-91*u,x-d*16*u,y-68*u,suit)
+            px(x-d*31*u,y-69*u,x-d*18*u,y-48*u,ink)
+            px(x-d*29*u,y-66*u,x-d*20*u,y-51*u,skin)
+            px(x+d*13*u,y-94*u,x+d*27*u,y-65*u,ink)
+            px(x+d*16*u,y-91*u,x+d*24*u,y-68*u,suit)
+            px(x+d*20*u,y-69*u,x+d*34*u,y-48*u,ink)
+            px(x+d*22*u,y-66*u,x+d*31*u,y-51*u,skin)
         }
-        // Cabeça quadrada, cabelo em pontas e rosto pixelado.
-        block(x-17*u,y-139*u,x+17*u,y-101*u,ink)
-        block(x-13*u,y-133*u,x+13*u,y-104*u,skin)
-        block(x-18*u,y-141*u,x+11*u,y-129*u,ink)
-        block(x-18*u,y-136*u,x-8*u,y-120*u,ink)
-        block(x-8*u,y-145*u,x+2*u,y-130*u,ink)
-        block(x+2*u,y-140*u,x+17*u,y-126*u,ink)
-        block(x+d*5*u,y-122*u,x+d*11*u,y-117*u,Color.WHITE)
-        block(x+d*8*u,y-122*u,x+d*10*u,y-117*u,ink)
-        block(x+d*8*u,y-110*u,x+d*13*u,y-107*u,Color.rgb(135,65,55))
+        // Cabeça, cabelo e rosto com contorno escuro.
+        px(x-17*u,y-145*u,x+17*u,y-103*u,ink)
+        px(x-13*u,y-139*u,x+13*u,y-107*u,skin)
+        px(x-16*u,y-146*u,x+12*u,y-134*u,ink)
+        px(x-18*u,y-139*u,x-8*u,y-124*u,ink)
+        px(x-8*u,y-150*u,x+3*u,y-134*u,ink)
+        px(x+3*u,y-145*u,x+17*u,y-130*u,ink)
+        px(x+d*5*u,y-127*u,x+d*11*u,y-121*u,Color.WHITE)
+        px(x+d*8*u,y-127*u,x+d*10*u,y-121*u,ink)
+        px(x+d*7*u,y-113*u,x+d*13*u,y-110*u,Color.rgb(135,65,55))
         if(character=="HOMEM DE FERRO") {
-            block(x-19*u,y-139*u,x+19*u,y-101*u,Color.rgb(205,165,65))
-            block(x-11*u,y-124*u,x-3*u,y-118*u,Color.CYAN)
-            block(x+3*u,y-124*u,x+11*u,y-118*u,Color.CYAN)
-            block(x-7*u,y-76*u,x+7*u,y-63*u,Color.CYAN)
+            px(x-18*u,y-145*u,x+18*u,y-103*u,Color.rgb(205,165,65))
+            px(x-11*u,y-128*u,x-3*u,y-121*u,Color.CYAN)
+            px(x+3*u,y-128*u,x+11*u,y-121*u,Color.CYAN)
+            px(x-7*u,y-80*u,x+7*u,y-66*u,Color.CYAN)
         }
         if(character=="BATMAN") {
-            block(x-18*u,y-145*u,x-7*u,y-126*u,ink)
-            block(x+7*u,y-145*u,x+18*u,y-126*u,ink)
-            block(x-12*u,y-123*u,x-3*u,y-119*u,Color.YELLOW)
-            block(x+3*u,y-123*u,x+12*u,y-119*u,Color.YELLOW)
-            block(x-29*u,y-38*u,x-18*u,y+1*u,ink)
-            block(x+18*u,y-38*u,x+29*u,y+1*u,ink)
+            px(x-18*u,y-151*u,x-7*u,y-131*u,ink)
+            px(x+7*u,y-151*u,x+18*u,y-131*u,ink)
+            px(x-12*u,y-128*u,x-3*u,y-124*u,Color.YELLOW)
+            px(x+3*u,y-128*u,x+12*u,y-124*u,Color.YELLOW)
+            px(x-30*u,y-43*u,x-18*u,y+2*u,ink)
+            px(x+18*u,y-43*u,x+30*u,y+2*u,ink)
         }
         if(captain) {
-            block(x-d*33*u,y-66*u,x-d*20*u,y-52*u,Color.WHITE)
-            block(x-d*30*u,y-63*u,x-d*22*u,y-54*u,Color.rgb(205,45,52))
-            block(x-d*28*u,y-61*u,x-d*24*u,y-57*u,Color.rgb(35,83,160))
+            px(x-d*36*u,y-72*u,x-d*20*u,y-54*u,Color.WHITE)
+            px(x-d*32*u,y-68*u,x-d*23*u,y-57*u,Color.rgb(205,45,52))
+            px(x-d*29*u,y-65*u,x-d*25*u,y-60*u,Color.rgb(35,83,160))
         }
     }
     private fun roundControl(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
