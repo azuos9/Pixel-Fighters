@@ -17,7 +17,93 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
-        setContentView(FightView(this))
+        showLobby()
+    }
+
+    private fun showLobby() {
+        setContentView(LobbyView(this) { choice ->
+            when (choice) {
+                "play" -> setContentView(FightView(this))
+                "character" -> setContentView(InfoView(this, "PERSONAGEM", "SELEÇÃO DE PERSONAGEM\nEM BREVE", ::showLobby))
+                "settings" -> setContentView(InfoView(this, "CONFIGURAÇÃO", "ÁUDIO: LIGADO\nCONTROLES: TOQUE", ::showLobby))
+            }
+        })
+    }
+}
+
+private class LobbyView(context: android.content.Context, val onChoice: (String) -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int = Color.WHITE) {
+        p.color = color
+        p.textSize = size
+        p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        p.textAlign = Paint.Align.CENTER
+        c.drawText(s, x, y, p)
+    }
+    private fun panel(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int, radius: Float = 18f) {
+        p.color = color
+        c.drawRoundRect(RectF(l, t, r, b), radius, radius, p)
+    }
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        c.drawColor(Color.rgb(13, 17, 34))
+        panel(c, w*.08f, h*.12f, w*.92f, h*.42f, Color.rgb(29, 39, 69), 28f)
+        text(c, "PIXEL", w/2, h*.25f, h*.105f, Color.rgb(255, 207, 65))
+        text(c, "FIGHTERS", w/2, h*.36f, h*.085f, Color.WHITE)
+        text(c, "ESCOLHA UMA OPÇÃO", w/2, h*.51f, h*.035f, Color.LTGRAY)
+        panel(c, w*.22f, h*.57f, w*.78f, h*.68f, Color.rgb(40, 135, 230))
+        text(c, "PLAY GAME", w/2, h*.665f, h*.052f)
+        panel(c, w*.22f, h*.72f, w*.78f, h*.83f, Color.rgb(115, 75, 175))
+        text(c, "PERSONAGEM", w/2, h*.815f, h*.047f)
+        panel(c, w*.22f, h*.87f, w*.78f, h*.98f, Color.rgb(65, 75, 100))
+        text(c, "CONFIGURAÇÃO", w/2, h*.945f, h*.040f)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.action == MotionEvent.ACTION_DOWN) {
+            val nx = e.x / width
+            val ny = e.y / height
+            if (nx in .18f.. .82f) {
+                when {
+                    ny in .55f.. .70f -> onChoice("play")
+                    ny in .70f.. .85f -> onChoice("character")
+                    ny >= .85f -> onChoice("settings")
+                }
+            }
+        }
+        return true
+    }
+}
+
+private class InfoView(
+    context: android.content.Context,
+    private val heading: String,
+    private val details: String,
+    private val goBack: () -> Unit
+) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        c.drawColor(Color.rgb(13, 17, 34))
+        p.color = Color.rgb(255, 207, 65)
+        p.textSize = h*.075f
+        p.typeface = Typeface.DEFAULT_BOLD
+        p.textAlign = Paint.Align.CENTER
+        c.drawText(heading, w/2, h*.25f, p)
+        p.color = Color.WHITE
+        p.textSize = h*.045f
+        val lines = details.split("\n")
+        lines.forEachIndexed { i, line -> c.drawText(line, w/2, h*(.45f+i*.08f), p) }
+        p.color = Color.rgb(40, 135, 230)
+        c.drawRoundRect(RectF(w*.3f,h*.78f,w*.7f,h*.91f),18f,18f,p)
+        p.color = Color.WHITE
+        p.textSize = h*.045f
+        c.drawText("VOLTAR", w/2, h*.865f, p)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.action == MotionEvent.ACTION_DOWN && e.y/height > .75f) goBack()
+        return true
     }
 }
 
@@ -31,12 +117,11 @@ private class FightView(context: android.content.Context) : View(context) {
     private var playerX = 0.25f
     private var enemyX = 0.75f
     private var jump = 0f
-    private var enemyMove = 1
     private var tick = 0
     private val loop = object : Runnable {
         override fun run() {
             tick++
-            if (tick % 90 == 0 && hp1 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
+            if (tick % 90 == 0 && hp1 > 0 && hp2 > 0) { hp1 = max(0f, hp1 - 4f); message = "O INIMIGO ATACOU!" }
             if (hitFlash > 0) hitFlash--
             invalidate()
             handler.postDelayed(this, 33)
@@ -52,7 +137,7 @@ private class FightView(context: android.content.Context) : View(context) {
     }
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        p.shader = null; p.color = Color.rgb(20,24,42); c.drawColor(Color.rgb(20,24,42))
+        p.shader = null; c.drawColor(Color.rgb(20,24,42))
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
         for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
         text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.075f,Color.rgb(255,210,75))
@@ -99,5 +184,9 @@ private class FightView(context: android.content.Context) : View(context) {
             return true
         }
         return true
+    }
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacks(loop)
+        super.onDetachedFromWindow()
     }
 }
