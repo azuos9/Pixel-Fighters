@@ -380,14 +380,15 @@ private class FightView(context: android.content.Context, private val mode: Stri
         fighter(c,w*playerX,h*.66f,if(playerCharacter=="HOMEM DE FERRO") Color.rgb(190,55,45) else if(playerCharacter=="BATMAN") Color.rgb(48,53,70) else Color.rgb(55,145,255),jump,playerAttackFrames>0 || powerFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA",playerCharacter)
         fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false,playerX >= enemyX)
         
-        roundControl(c,"◀",w*.025f,h*.84f,w*.135f,h*.97f,Color.rgb(55,90,150))
-        roundControl(c,"▶",w*.145f,h*.84f,w*.255f,h*.97f,Color.rgb(55,90,150))
-        roundControl(c,"↑",w*.275f,h*.84f,w*.385f,h*.97f,Color.rgb(130,85,190))
-        roundControl(c,"↓",w*.405f,h*.84f,w*.515f,h*.97f,Color.rgb(85,105,130))
-        roundControl(c,"DEF",w*.535f,h*.84f,w*.645f,h*.97f,Color.rgb(55,145,120))
-        roundControl(c,"SOCO",w*.665f,h*.84f,w*.775f,h*.97f,Color.rgb(190,75,65))
-        roundControl(c,"CHUTE",w*.795f,h*.84f,w*.905f,h*.97f,Color.rgb(190,125,45))
-        roundControl(c,if(rechargeCooldown>0) "..." else "KI",w*.91f,h*.84f,w*.99f,h*.97f,if(rechargeCooldown>0) Color.DKGRAY else Color.rgb(35,145,205))
+        // Direcional em cruz à esquerda; ações agrupadas à direita, como controles de jogo de luta mobile.
+        roundControl(c,"◀",w*.035f,h*.865f,w*.155f,h*.985f,Color.rgb(55,90,150))
+        roundControl(c,"▶",w*.205f,h*.865f,w*.325f,h*.985f,Color.rgb(55,90,150))
+        roundControl(c,"↑",w*.12f,h*.735f,w*.24f,h*.855f,Color.rgb(130,85,190))
+        roundControl(c,"↓",w*.12f,h*.88f,w*.24f,h*.999f,Color.rgb(85,105,130))
+        roundControl(c,"DEF",w*.625f,h*.865f,w*.745f,h*.985f,Color.rgb(55,145,120))
+        roundControl(c,"SOCO",w*.755f,h*.735f,w*.875f,h*.855f,Color.rgb(190,75,65))
+        roundControl(c,"CHUTE",w*.855f,h*.865f,w*.975f,h*.985f,Color.rgb(190,125,45))
+        roundControl(c,if(rechargeCooldown>0) "..." else "PODER",w*.755f,h*.88f,w*.875f,h*.999f,if(rechargeCooldown>0) Color.DKGRAY else Color.rgb(35,145,205))
         text(c,"SPRINT LIVRE",w*.5f,h*.805f,h*.019f,Color.LTGRAY)
         if(rechargeFlash>0) text(c,"PODER!",w*.5f,h*.37f,h*.03f,Color.CYAN)
         if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) if(mode=="TOURNAMENT" && wins>=2) "CAMPEÃO!" else "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.075f,Color.YELLOW)
@@ -527,16 +528,23 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 invalidate()
                 return true
             }
-            if (y > .80f && e.action==MotionEvent.ACTION_DOWN) {
+            if (e.action==MotionEvent.ACTION_DOWN) {
+                fun hit(cx:Float,cy:Float)=kotlin.math.abs(x-cx)<.075f && kotlin.math.abs(y-cy)<.09f
                 when {
-                    x < .135f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; playerX=(playerX-speed).coerceAtLeast(.04f) }
-                    x < .255f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; playerX=(playerX+speed).coerceAtMost(.96f) }
-                    x < .385f -> if(jumpFrames==0) jumpFrames=36
-                    x < .515f -> { crouching=true; blocking=false }
-                    x < .645f -> { blocking=true; crouching=false }
-                    x < .775f -> attack(10f,"SOCO!")
-                    x < .905f -> attack(16f,"CHUTE!")
-                    else -> if(stamina>=25f && rechargeCooldown==0) { stamina-=25f; powerFrames=18; rechargeCooldown=28; rechargeFlash=18; if(kotlin.math.abs(enemyX-playerX)<.30f) { hp2=max(0f,hp2-24f); enemyStun=25 } }
+                    hit(.095f,.925f) || hit(.265f,.925f) -> {
+                        val dir=if(x<.18f) -1f else 1f
+                        val now=System.currentTimeMillis()
+                        sprinting=now-lastMoveTap<330
+                        lastMoveTap=now
+                        val speed=if(sprinting) .045f else .018f
+                        playerX=(playerX+dir*speed).coerceIn(.04f,.96f)
+                    }
+                    hit(.18f,.795f) -> if(jumpFrames==0) jumpFrames=36
+                    hit(.18f,.94f) -> { crouching=true; blocking=false }
+                    hit(.685f,.925f) -> { blocking=true; crouching=false }
+                    hit(.815f,.795f) -> attack(10f,"SOCO!")
+                    hit(.915f,.925f) -> attack(16f,"CHUTE!")
+                    hit(.815f,.94f) -> if(stamina>=25f && rechargeCooldown==0) { stamina-=25f; powerFrames=18; rechargeCooldown=28; rechargeFlash=18; if(kotlin.math.abs(enemyX-playerX)<.30f) { hp2=max(0f,hp2-24f); enemyStun=25 } }
                 }
                 invalidate()
             }
