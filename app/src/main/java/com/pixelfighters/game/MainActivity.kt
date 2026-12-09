@@ -296,6 +296,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private var stamina = 100f
     private var rechargeCooldown = 0
     private var rechargeFlash = 0
+    private var powerFrames = 0
     private var lastMoveTap = 0L
     private var sprinting = false
     private var animationFrame = 0
@@ -311,7 +312,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 animationFrame++
                 if (rechargeCooldown > 0) rechargeCooldown--
                 if (rechargeFlash > 0) rechargeFlash--
-                if (!sprinting && !blocking && rechargeCooldown == 0) stamina = (stamina + 0.22f).coerceAtMost(100f)
+                if (powerFrames > 0) powerFrames--
+                if (stamina < 100f) stamina = (stamina + 0.16f).coerceAtMost(100f)
                 if (jumpFrames > 0) {
                     jumpFrames--
                     val t = 1f - (jumpFrames / 36f)
@@ -360,19 +362,22 @@ private class FightView(context: android.content.Context, private val mode: Stri
         text(c,"PIXEL FIGHTERS",w/2,h*.12f,h*.065f,Color.rgb(255,210,75))
         text(c,if(mode=="TOURNAMENT") "TORNEIO - RODADA $round/3" else "CONTRA IA - $difficulty",w*.5f,h*.31f,h*.032f,Color.LTGRAY)
         button(c,"II",w*.86f,h*.035f,w*.97f,h*.13f,Color.rgb(90,95,120))
-        portrait(c,w*.075f,h*.205f,h*.105f,playerCharacter=="CAPITÃO AMÉRICA",Color.rgb(55,145,255))
-        portrait(c,w*.925f,h*.205f,h*.105f,false,Color.rgb(230,75,75))
-        text(c,playerCharacter,w*.30f,h*.155f,h*.026f); text(c,"OPONENTE",w*.70f,h*.155f,h*.026f)
-        rect(c,w*.15f,h*.18f,w*.46f,h*.225f,Color.rgb(35,39,53),5f)
-        rect(c,w*.15f,h*.18f,w*.15f+(w*.31f*hp1/100f),h*.225f,Color.rgb(55,220,105),5f)
-        rect(c,w*.54f,h*.18f,w*.85f,h*.225f,Color.rgb(35,39,53),5f)
-        rect(c,w*.54f,h*.18f,w*.54f+(w*.31f*hp2/100f),h*.225f,Color.rgb(235,65,65),5f)
-        rect(c,w*.15f,h*.235f,w*.46f,h*.258f,Color.rgb(35,39,53),4f)
-        rect(c,w*.15f,h*.235f,w*.15f+(w*.31f*stamina/100f),h*.258f,Color.rgb(45,175,245),4f)
-        text(c,"STAMINA",w*.305f,h*.285f,h*.018f,Color.rgb(120,205,255))
-        rect(c,w*.54f,h*.235f,w*.85f,h*.258f,Color.rgb(35,39,53),4f)
-        rect(c,w*.54f,h*.235f,w*.54f+(w*.31f*70f/100f),h*.258f,Color.rgb(45,175,245),4f)
-        fighter(c,w*playerX,h*.66f,if(playerCharacter=="HOMEM DE FERRO") Color.rgb(190,55,45) else if(playerCharacter=="BATMAN") Color.rgb(48,53,70) else Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA")
+        // Retratos nos cantos; HP em cima e stamina logo abaixo.
+        portrait(c,w*.075f,h*.205f,h*.105f,playerCharacter,Color.rgb(55,145,255))
+        portrait(c,w*.925f,h*.205f,h*.105f,"OPONENTE",Color.rgb(230,75,75))
+        text(c,playerCharacter,w*.30f,h*.155f,h*.023f)
+        text(c,"OPONENTE",w*.70f,h*.155f,h*.023f)
+        val barL=w*.15f; val barR=w*.46f; val barW=barR-barL
+        rect(c,barL,h*.18f,barR,h*.225f,Color.rgb(35,39,53),5f)
+        rect(c,barL,h*.18f,barL+barW*hp1/100f,h*.225f,Color.rgb(55,220,105),5f)
+        rect(c,barL,h*.235f,barR,h*.268f,Color.rgb(35,39,53),5f)
+        rect(c,barL,h*.235f,barL+barW*stamina/100f,h*.268f,Color.rgb(45,175,245),5f)
+        val enemyL=w*.54f; val enemyR=w*.85f; val enemyW=enemyR-enemyL
+        rect(c,enemyL,h*.18f,enemyR,h*.225f,Color.rgb(35,39,53),5f)
+        rect(c,enemyL,h*.18f,enemyL+enemyW*hp2/100f,h*.225f,Color.rgb(235,65,65),5f)
+        rect(c,enemyL,h*.235f,enemyR,h*.268f,Color.rgb(35,39,53),5f)
+        rect(c,enemyL,h*.235f,enemyL+enemyW*70f/100f,h*.268f,Color.rgb(45,175,245),5f)
+        fighter(c,w*playerX,h*.66f,if(playerCharacter=="HOMEM DE FERRO") Color.rgb(190,55,45) else if(playerCharacter=="BATMAN") Color.rgb(48,53,70) else Color.rgb(55,145,255),jump,playerAttackFrames>0 || powerFrames>0,blocking,enemyX >= playerX,playerCharacter=="CAPITÃO AMÉRICA",playerCharacter)
         fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false,playerX >= enemyX)
         
         roundControl(c,"◀",w*.025f,h*.84f,w*.135f,h*.97f,Color.rgb(55,90,150))
@@ -383,8 +388,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
         roundControl(c,"SOCO",w*.665f,h*.84f,w*.775f,h*.97f,Color.rgb(190,75,65))
         roundControl(c,"CHUTE",w*.795f,h*.84f,w*.905f,h*.97f,Color.rgb(190,125,45))
         roundControl(c,if(rechargeCooldown>0) "..." else "KI",w*.91f,h*.84f,w*.99f,h*.97f,if(rechargeCooldown>0) Color.DKGRAY else Color.rgb(35,145,205))
-        text(c,if(sprinting) "SPRINT!" else "TOQUE DUPLO = SPRINT",w*.5f,h*.805f,h*.019f,Color.LTGRAY)
-        if(rechargeFlash>0) text(c,"STAMINA RECUPERADA!",w*.5f,h*.37f,h*.03f,Color.CYAN)
+        text(c,"SPRINT LIVRE",w*.5f,h*.805f,h*.019f,Color.LTGRAY)
+        if(rechargeFlash>0) text(c,"PODER!",w*.5f,h*.37f,h*.03f,Color.CYAN)
         if (hp1 <= 0 || hp2 <= 0) text(c,if(hp2<=0) if(mode=="TOURNAMENT" && wins>=2) "CAMPEÃO!" else "VITÓRIA!" else "TENTE DE NOVO",w/2,h*.52f,h*.075f,Color.YELLOW)
         if(paused) {
             p.color=Color.argb(210,0,0,0); c.drawRect(0f,0f,w,h,p)
@@ -394,17 +399,21 @@ private class FightView(context: android.content.Context, private val mode: Stri
             button(c,"SAIR",w*.2f,h*.79f,w*.8f,h*.91f,Color.rgb(180,65,65))
         }
     }
-    private fun portrait(c:Canvas,cx:Float,cy:Float,size:Float,captain:Boolean,accent:Int) {
+    private fun portrait(c:Canvas,cx:Float,cy:Float,size:Float,character:String,accent:Int) {
+        val captain=character=="CAPITÃO AMÉRICA"
         p.color=Color.rgb(8,15,29); c.drawRect(cx-size,cy-size,cx+size,cy+size,p)
         p.color=accent; c.drawRect(cx-size+3,cy-size+3,cx+size-3,cy+size-3,p)
         p.color=Color.rgb(238,190,150); c.drawRect(cx-size*.48f,cy-size*.43f,cx+size*.48f,cy+size*.42f,p)
         p.color=Color.rgb(20,24,35); c.drawRect(cx-size*.5f,cy-size*.52f,cx+size*.5f,cy-size*.30f,p)
         c.drawRect(cx-size*.5f,cy-size*.4f,cx-size*.28f,cy-size*.12f,p); c.drawRect(cx+size*.28f,cy-size*.4f,cx+size*.5f,cy-size*.12f,p)
         p.color=Color.WHITE; c.drawRect(cx-size*.3f,cy-size*.1f,cx-size*.12f,cy-size*.02f,p); c.drawRect(cx+size*.12f,cy-size*.1f,cx+size*.3f,cy-size*.02f,p)
-        p.color=if(captain) Color.rgb(205,45,52) else Color.rgb(35,45,65); c.drawRect(cx-size*.45f,cy+size*.43f,cx+size*.45f,cy+size*.62f,p)
+        p.color=if(character=="HOMEM DE FERRO") Color.rgb(190,55,45) else if(character=="BATMAN") Color.rgb(25,28,40) else if(captain) Color.rgb(205,45,52) else Color.rgb(35,45,65)
+        c.drawRect(cx-size*.45f,cy+size*.43f,cx+size*.45f,cy+size*.62f,p)
         if(captain) { p.color=Color.WHITE; c.drawRect(cx-size*.1f,cy+size*.46f,cx+size*.1f,cy+size*.6f,p); p.color=Color.rgb(35,83,160); c.drawRect(cx-size*.045f,cy+size*.49f,cx+size*.045f,cy+size*.57f,p) }
+        if(character=="HOMEM DE FERRO") { p.color=Color.rgb(225,180,65); c.drawRect(cx-size*.5f,cy-size*.48f,cx+size*.5f,cy-size*.28f,p); p.color=Color.CYAN; c.drawRect(cx-size*.3f,cy-size*.08f,cx-size*.1f,cy,p); c.drawRect(cx+size*.1f,cy-size*.08f,cx+size*.3f,cy,p) }
+        if(character=="BATMAN") { p.color=Color.rgb(18,20,28); c.drawRect(cx-size*.45f,cy-size*.58f,cx-size*.18f,cy-size*.32f,p); c.drawRect(cx+size*.18f,cy-size*.58f,cx+size*.45f,cy-size*.32f,p); p.color=Color.YELLOW; c.drawRect(cx-size*.3f,cy-size*.1f,cx-size*.1f,cy-size*.04f,p); c.drawRect(cx+size*.1f,cy-size*.1f,cx+size*.3f,cy-size*.04f,p) }
     }
-    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean,captain:Boolean=false) {
+    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean,captain:Boolean=false,character:String="") {
         val u=height/480f
         val player=(x-width*playerX).let { kotlin.math.abs(it)<2f }
         val duck=player && crouching
@@ -456,6 +465,20 @@ private class FightView(context: android.content.Context, private val mode: Stri
         block(x+d*5*u,y-122*u,x+d*11*u,y-117*u,Color.WHITE)
         block(x+d*8*u,y-122*u,x+d*10*u,y-117*u,ink)
         block(x+d*8*u,y-110*u,x+d*13*u,y-107*u,Color.rgb(135,65,55))
+        if(character=="HOMEM DE FERRO") {
+            block(x-19*u,y-139*u,x+19*u,y-101*u,Color.rgb(205,165,65))
+            block(x-11*u,y-124*u,x-3*u,y-118*u,Color.CYAN)
+            block(x+3*u,y-124*u,x+11*u,y-118*u,Color.CYAN)
+            block(x-7*u,y-76*u,x+7*u,y-63*u,Color.CYAN)
+        }
+        if(character=="BATMAN") {
+            block(x-18*u,y-145*u,x-7*u,y-126*u,ink)
+            block(x+7*u,y-145*u,x+18*u,y-126*u,ink)
+            block(x-12*u,y-123*u,x-3*u,y-119*u,Color.YELLOW)
+            block(x+3*u,y-123*u,x+12*u,y-119*u,Color.YELLOW)
+            block(x-29*u,y-38*u,x-18*u,y+1*u,ink)
+            block(x+18*u,y-38*u,x+29*u,y+1*u,ink)
+        }
         if(captain) {
             block(x-d*33*u,y-66*u,x-d*20*u,y-52*u,Color.WHITE)
             block(x-d*30*u,y-63*u,x-d*22*u,y-54*u,Color.rgb(205,45,52))
@@ -506,14 +529,14 @@ private class FightView(context: android.content.Context, private val mode: Stri
             }
             if (y > .80f && e.action==MotionEvent.ACTION_DOWN) {
                 when {
-                    x < .135f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330 && stamina>=8f; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; if(sprinting) stamina-=8f; playerX=(playerX-speed).coerceAtLeast(.04f) }
-                    x < .255f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330 && stamina>=8f; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; if(sprinting) stamina-=8f; playerX=(playerX+speed).coerceAtMost(.96f) }
-                    x < .385f -> if(jumpFrames==0 && stamina>=4f) { jumpFrames=36; stamina-=4f }
+                    x < .135f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; playerX=(playerX-speed).coerceAtLeast(.04f) }
+                    x < .255f -> { val now=System.currentTimeMillis(); sprinting=now-lastMoveTap<330; lastMoveTap=now; val speed=if(sprinting) .045f else .018f; playerX=(playerX+speed).coerceAtMost(.96f) }
+                    x < .385f -> if(jumpFrames==0) jumpFrames=36
                     x < .515f -> { crouching=true; blocking=false }
                     x < .645f -> { blocking=true; crouching=false }
-                    x < .775f -> if(stamina>=2f) { stamina-=2f; attack(10f,"SOCO!") }
-                    x < .905f -> if(stamina>=4f) { stamina-=4f; attack(16f,"CHUTE!") }
-                    else -> if(rechargeCooldown==0 && stamina<100f) { stamina=(stamina+35f).coerceAtMost(100f); rechargeCooldown=300; rechargeFlash=45 }
+                    x < .775f -> attack(10f,"SOCO!")
+                    x < .905f -> attack(16f,"CHUTE!")
+                    else -> if(stamina>=25f && rechargeCooldown==0) { stamina-=25f; powerFrames=18; rechargeCooldown=28; rechargeFlash=18; if(kotlin.math.abs(enemyX-playerX)<.30f) { hp2=max(0f,hp2-24f); enemyStun=25 } }
                 }
                 invalidate()
             }
