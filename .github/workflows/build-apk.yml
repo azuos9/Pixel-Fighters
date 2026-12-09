@@ -26,10 +26,10 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Rename APK with version
-        run: cp app/build/outputs/apk/debug/app-debug.apk Pixel-Fighters-v0.001.7.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Pixel-Fighters-v0.001.8.apk
       - name: Upload versioned APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pixel-Fighters-v0.001.7
-          path: Pixel-Fighters-v0.001.7.apk
+          name: Pixel-Fighters-v0.001.8
+          path: Pixel-Fighters-v0.001.8.apk
           if-no-files-found: error
