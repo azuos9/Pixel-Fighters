@@ -20,7 +20,7 @@ android {
         applicationId 'com.pixelfighters.game'
         minSdk 23
         targetSdk 28
-        versionCode 9
-        versionName '0.001.7'
+        versionCode 10
+        versionName '0.001.8'
     }
 }
