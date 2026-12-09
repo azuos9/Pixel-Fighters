@@ -21,9 +21,7 @@ class MainActivity : Activity() {
     }
 }
 
-private class FightView : View(thisContextHack()) {
-    companion object { private lateinit var ctx: android.content.Context }
-    constructor(context: android.content.Context, dummy: Unit = Unit) : this() { ctx = context }
+private class FightView(context: android.content.Context) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
     private var hp1 = 100f
@@ -103,4 +101,3 @@ private class FightView : View(thisContextHack()) {
         return true
     }
 }
-private fun thisContextHack(): android.content.Context = throw IllegalStateException("Use context constructor")
