@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>PIXEL FIGHTERS</title><!-- PIXEL FIGHTERS | Versão 0.001.4 | Corpos redesenhados no estilo pixel-art Warriors of the Universe --><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:white;font-family:system-ui;touch-action:none}canvas{width:100vw;height:100dvh;display:block;image-rendering:pixelated}.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.panel{width:42%;background:#07101dcc;border:1px solid #ffffff40;border-radius:9px;padding:8px;font-size:12px;font-weight:bold}.bar{height:12px;background:#501b26;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#53db7b}.right .fill{background:#f35b55}.controls{position:fixed;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}.pad,.actions{display:grid;gap:5px}.pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px)}.actions{grid-template-columns:repeat(2,64px);gap:7px}.btn{height:46px;border:1px solid #ffffff66;border-radius:12px;background:#172d4fee;color:white;font-weight:800;touch-action:none}.empty{visibility:hidden}#again{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 20px;border:0;border-radius:10px;background:#e5a32b;font-weight:900}</style><canvas id="g"></canvas><div class="hud"><div class="panel">CAPITÃO • JOGADOR<div class="bar"><div class="fill" id="hp"></div></div></div><div class="panel right" style="text-align:right">OPONENTE<div class="bar"><div class="fill" id="ehp"></div></div></div></div><div class="controls"><div class="pad"><i></i><button class="btn" data-k="up">▲</button><i></i><button class="btn" data-k="left">◀</button><button class="btn" data-k="down">▼</button><button class="btn" data-k="right">▶</button></div><div class="actions"><button class="btn" data-k="punch">SOCO</button><button class="btn" data-k="kick">CHUTE</button><button class="btn" data-k="block">DEFESA</button><button class="btn" data-k="special">ESCUDO</button></div></div><button id="again">JOGAR NOVAMENTE</button><script>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>PIXEL FIGHTERS</title><!-- PIXEL FIGHTERS | Versão 0.001.6 | Corpo-base pixel-art atualizado a partir da folha de referência --><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:white;font-family:system-ui;touch-action:none}canvas{width:100vw;height:100dvh;display:block;image-rendering:pixelated}.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.panel{width:42%;background:#07101dcc;border:1px solid #ffffff40;border-radius:9px;padding:8px;font-size:12px;font-weight:bold}.bar{height:12px;background:#501b26;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#53db7b}.right .fill{background:#f35b55}.controls{position:fixed;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}.pad,.actions{display:grid;gap:5px}.pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px)}.actions{grid-template-columns:repeat(2,64px);gap:7px}.btn{height:46px;border:1px solid #ffffff66;border-radius:12px;background:#172d4fee;color:white;font-weight:800;touch-action:none}.empty{visibility:hidden}#again{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 20px;border:0;border-radius:10px;background:#e5a32b;font-weight:900}</style><canvas id="g"></canvas><div class="hud"><div class="panel">CAPITÃO • JOGADOR<div class="bar"><div class="fill" id="hp"></div></div></div><div class="panel right" style="text-align:right">OPONENTE<div class="bar"><div class="fill" id="ehp"></div></div></div></div><div class="controls"><div class="pad"><i></i><button class="btn" data-k="up">▲</button><i></i><button class="btn" data-k="left">◀</button><button class="btn" data-k="down">▼</button><button class="btn" data-k="right">▶</button></div><div class="actions"><button class="btn" data-k="punch">SOCO</button><button class="btn" data-k="kick">CHUTE</button><button class="btn" data-k="block">DEFESA</button><button class="btn" data-k="special">ESCUDO</button></div></div><button id="again">JOGAR NOVAMENTE</button><script>
 const c=document.querySelector('#g'),x=c.getContext('2d'),K={};let W,H,p,e,done=false,shake=0,last=0;function size(){W=innerWidth;H=innerHeight;c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}onresize=size;size();document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.onpointerdown=v=>{v.preventDefault();K[k]=1;b.setPointerCapture(v.pointerId)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>K[k]=0))});function reset(){p={x:W*.28,y:H*.68,h:100,a:0,face:1};e={x:W*.72,y:H*.68,h:100,a:0,face:-1,ai:0};done=false;again.style.display='none'}reset();again.onclick=reset;
 function fighter(a,hero){
 x.save();x.translate(Math.round(a.x),Math.round(a.y));x.scale(a.face,1);
@@ -6,38 +6,41 @@ let z=Math.max(.8,Math.min(1.25,W/390)),walk=Math.sin(performance.now()/105+(her
 x.scale(z,z);
 const ink="#171827",suit=hero?"#2459a6":"#a52d38",shade=hero?"#173d75":"#76232d",hi=hero?"#69a5ec":"#ef7b80",skin=hero?"#d9aa83":"#bd896f",skinHi=hero?"#f0c49b":"#d99a7e";
 function px(X,Y,w,h,col){x.fillStyle=col;x.fillRect(Math.round(X),Math.round(Y),w,h)}
-// Sombra e silhueta com proporções do sprite-base Warriors of the Universe
-x.fillStyle="#0007";x.beginPath();x.ellipse(0,3,25,5,0,0,Math.PI*2);x.fill();
-// Pernas separadas, com joelhos e botas
-px(-13+walk,-43,11,19,ink);px(2-walk,-43,11,19,ink);
-px(-11+walk,-42,7,16,suit);px(4-walk,-42,7,16,suit);
-px(-12+walk,-26,9,5,skin);px(3-walk,-26,9,5,skin);
-px(-12+walk,-22,10,17,ink);px(3-walk,-22,10,17,ink);
-px(-10+walk,-21,6,13,shade);px(5-walk,-21,6,13,shade);
-px(-16+walk,-5,16,6,ink);px(2-walk,-5,16,6,ink);
-px(-14+walk,-4,12,3,hero?"#263d5b":"#54212b");px(4-walk,-4,12,3,hero?"#263d5b":"#54212b");
-// Tronco compacto e atlético, com ombros e cintura definidos
-px(-19,-83,38,8,ink);px(-22,-78,44,22,ink);
-px(-19,-78,38,19,suit);px(-17,-76,13,8,hi);px(4,-76,13,8,hi);
-px(-15,-61,30,15,suit);px(-12,-49,24,9,ink);px(-10,-48,20,6,shade);
-px(-2,-61,4,13,ink);px(-1,-60,2,10,hero?"#d7e7fa":"#f1c7ad");
-px(-10,-53,7,2,hi);px(3,-53,7,2,hi);
-// Braços em pose de luta; pequenas variações durante o golpe
-px(-27,-77,11,17,ink);px(16,-77,11,17,ink);
-px(-25,-75,7,13,skin);px(18,-75,7,13,skin);
-px(-28,-62,11,15,ink);px(17,-62,11,15,ink);
-px(-26,-60+(hit>0?-3:0),7,11,skin);px(19,-60-(hit>0?3:0),7,11,skin);
-px(-29,-48,12,8,ink);px(17,-48,12,8,ink);
-px(-27,-47,8,5,skinHi);px(19,-47,8,5,skinHi);
-// Pescoço e cabeça menores, no padrão do sprite de referência
-px(-6,-91,12,11,ink);px(-4,-90,8,9,skin);
-px(-11,-114,22,25,ink);px(-9,-112,18,21,skin);px(-7,-110,14,16,skinHi);
-px(3,-101,4,2,ink);px(2,-104,6,2,hero?"#173c79":"#3a2020");
+// Corpo-base atualizado: ombros largos, tronco atlético e membros separados
+x.fillStyle="#0007";x.beginPath();x.ellipse(0,3,26,5,0,0,Math.PI*2);x.fill();
+// Pernas articuladas e botas claras
+px(-14+walk,-43,12,20,ink);px(2-walk,-43,12,20,ink);
+px(-12+walk,-42,8,17,suit);px(4-walk,-42,8,17,suit);
+px(-13+walk,-26,10,5,skin);px(3-walk,-26,10,5,skin);
+px(-13+walk,-22,11,17,ink);px(3-walk,-22,11,17,ink);
+px(-11+walk,-21,7,13,shade);px(5-walk,-21,7,13,shade);
+px(-17+walk,-6,17,7,ink);px(2-walk,-6,17,7,ink);
+px(-15+walk,-5,13,4,hero?"#dce8f6":"#f0d9d4");px(4-walk,-5,13,4,hero?"#dce8f6":"#f0d9d4");
+// Tronco em V, peitoral e cintura marcada
+px(-22,-82,44,9,ink);px(-25,-77,50,22,ink);
+px(-22,-78,44,19,suit);px(-18,-76,15,9,hi);px(3,-76,15,9,hi);
+px(-17,-61,34,14,suit);px(-14,-50,28,8,ink);px(-12,-49,24,5,shade);
+px(-3,-61,6,16,ink);px(-2,-60,4,13,hero?"#d7e7fa":"#f1c7ad");
+px(-11,-54,8,2,hi);px(3,-54,8,2,hi);
+// Cinto vermelho no mesmo ponto visual da referência, mantendo cores dos personagens
+px(-15,-51,30,5,"#171827");px(-14,-50,28,3,"#b52e3c");px(-3,-50,6,3,"#f1c75b");
+// Braços musculosos com antebraços e punhos
+px(-31,-77,13,17,ink);px(18,-77,13,17,ink);
+px(-29,-75,9,13,skin);px(20,-75,9,13,skin);
+px(-32,-62,13,15,ink);px(19,-62,13,15,ink);
+px(-30,-60+(hit>0?-3:0),9,11,skin);px(21,-60-(hit>0?3:0),9,11,skin);
+px(-33,-49,14,9,ink);px(19,-49,14,9,ink);
+px(-31,-48,10,6,skinHi);px(21,-48,10,6,skinHi);
+// Pescoço e cabeça
+px(-7,-92,14,12,ink);px(-5,-91,10,10,skin);
+px(-12,-115,24,26,ink);px(-10,-113,20,22,skin);px(-8,-111,16,17,skinHi);
+px(4,-102,4,2,ink);px(3,-105,6,2,hero?"#173c79":"#3a2020");
 if(hero){
-px(-11,-115,22,7,"#173c79");px(-8,-119,16,5,"#2459a6");px(-3,-118,7,3,"#e7edf5");
-px(-43,-72,20,20,ink);px(-41,-70,16,16,"#d8e1ec");px(-39,-68,12,12,"#c52e3b");px(-36,-65,6,6,"#f1f5f9");px(-34,-63,2,2,"#2763b5");
+px(-12,-116,24,7,"#173c79");px(-9,-120,18,5,"#2459a6");px(-3,-119,7,3,"#e7edf5");
+px(-44,-72,21,21,ink);px(-42,-70,17,17,"#d8e1ec");px(-40,-68,13,13,"#c52e3b");px(-37,-65,7,7,"#f1f5f9");px(-35,-63,3,3,"#2763b5");
 }else{
-px(-12,-115,24,7,"#2d1d24");px(-9,-119,8,6,"#2d1d24");px(0,-120,8,7,"#2d1d24");px(7,-114,5,7,"#2d1d24");
+// Cabelo escuro em pontas, sem copiar personagem protegido
+px(-13,-116,26,8,"#201a24");px(-13,-122,8,8,"#201a24");px(-6,-126,8,9,"#201a24");px(2,-123,8,8,"#201a24");px(8,-117,7,8,"#201a24");
 }
 if(a.a>0&&a.a<3.5){px(25,-66,12,4,"#ffe27a");px(32,-72,4,12,"#fff2b0")}
 x.restore()
