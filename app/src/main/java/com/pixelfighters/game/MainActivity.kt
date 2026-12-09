@@ -14,6 +14,7 @@ import android.os.Looper
 import kotlin.math.max
 
 class MainActivity : Activity() {
+    private var selectedCharacter = "CAPITÃO AMÉRICA"
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = 5894 or 1024 or 512
@@ -28,13 +29,16 @@ class MainActivity : Activity() {
                         setContentView(OnlineView(this) { showLobby() })
                     } else if (mode == "CONTRA IA") {
                         setContentView(DifficultyView(this, { difficulty ->
-                            setContentView(FightView(this, "CONTRA IA|$difficulty") { showLobby() })
+                            setContentView(FightView(this, "CONTRA IA|$difficulty", selectedCharacter) { showLobby() })
                         }, { setContentView(ModeView(this) { next ->
                             setContentView(FightView(this, next) { showLobby() })
                         }) }))
-                    } else setContentView(FightView(this, mode) { showLobby() })
+                    } else setContentView(FightView(this, mode, selectedCharacter) { showLobby() })
                 })
-                "character" -> setContentView(InfoView(this, "PERSONAGEM", "SELEÇÃO DE PERSONAGEM\nEM BREVE", ::showLobby))
+                "character" -> setContentView(CharacterSelectView(this, selectedCharacter, { chosen ->
+                    selectedCharacter = chosen
+                    showLobby()
+                }, { showLobby() }))
                 "settings" -> setContentView(InfoView(this, "CONFIGURAÇÃO", "ÁUDIO: LIGADO\nCONTROLES: TOQUE", ::showLobby))
             }
         })
@@ -43,44 +47,35 @@ class MainActivity : Activity() {
 
 private class LobbyView(context: android.content.Context, val onChoice: (String) -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int = Color.WHITE) {
-        p.color = color
-        p.textSize = size
-        p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        p.textAlign = Paint.Align.CENTER
-        c.drawText(s, x, y, p)
+    private fun label(c:Canvas,s:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE) {
+        p.color=color; p.textSize=size; p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD); p.textAlign=Paint.Align.CENTER
+        c.drawText(s,x,y,p)
     }
-    private fun panel(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int, radius: Float = 18f) {
-        p.color = color
-        c.drawRoundRect(RectF(l, t, r, b), radius, radius, p)
+    private fun panel(c:Canvas,l:Float,t:Float,r:Float,b:Float,color:Int) {
+        p.color=color; c.drawRoundRect(RectF(l,t,r,b),24f,24f,p)
     }
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        c.drawColor(Color.rgb(13, 17, 34))
-        text(c, "VERSÃO 0.000.8", w/2, h*.075f, h*.027f, Color.LTGRAY)
-        panel(c, w*.08f, h*.12f, w*.92f, h*.42f, Color.rgb(29, 39, 69), 28f)
-        text(c, "PIXEL", w/2, h*.25f, h*.105f, Color.rgb(255, 207, 65))
-        text(c, "FIGHTERS", w/2, h*.36f, h*.085f, Color.WHITE)
-        text(c, "ESCOLHA UMA OPÇÃO", w/2, h*.51f, h*.035f, Color.LTGRAY)
-        panel(c, w*.22f, h*.57f, w*.78f, h*.68f, Color.rgb(40, 135, 230))
-        text(c, "PLAY GAME", w/2, h*.665f, h*.052f)
-        panel(c, w*.22f, h*.72f, w*.78f, h*.83f, Color.rgb(115, 75, 175))
-        text(c, "PERSONAGEM", w/2, h*.815f, h*.047f)
-        panel(c, w*.22f, h*.87f, w*.78f, h*.98f, Color.rgb(65, 75, 100))
-        text(c, "CONFIGURAÇÃO", w/2, h*.945f, h*.040f)
+    override fun onDraw(c:Canvas) {
+        val w=width.toFloat(); val h=height.toFloat()
+        c.drawColor(Color.rgb(9,13,27))
+        p.color=Color.rgb(20,30,53); c.drawCircle(w*.5f,h*.34f,w*.42f,p)
+        label(c,"VERSÃO 0.000.9",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
+        p.color=Color.rgb(55,68,96); c.drawCircle(w*.91f,h*.075f,h*.045f,p)
+        label(c,"⚙",w*.91f,h*.091f,h*.055f)
+        label(c,"PIXEL",w*.5f,h*.25f,h*.13f,Color.rgb(255,207,65))
+        label(c,"FIGHTERS",w*.5f,h*.36f,h*.075f)
+        label(c,"ESCOLHA UMA OPÇÃO",w*.5f,h*.51f,h*.033f,Color.LTGRAY)
+        panel(c,w*.12f,h*.57f,w*.88f,h*.72f,Color.rgb(35,112,205))
+        label(c,"PLAY GAME",w*.5f,h*.665f,h*.06f)
+        panel(c,w*.12f,h*.76f,w*.88f,h*.91f,Color.rgb(108,65,166))
+        label(c,"PERSONAGEM",w*.5f,h*.855f,h*.052f)
+        label(c,"LUTE. EVOLUA. VENÇA.",w*.5f,h*.96f,h*.026f,Color.rgb(130,145,170))
     }
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.action == MotionEvent.ACTION_DOWN) {
-            val nx = e.x / width
-            val ny = e.y / height
-            if (nx in .18f.. .82f) {
-                when {
-                    ny in .55f.. .70f -> onChoice("play")
-                    ny in .70f.. .85f -> onChoice("character")
-                    ny >= .85f -> onChoice("settings")
-                }
-            }
+    override fun onTouchEvent(e:MotionEvent):Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN) {
+            val nx=e.x/width; val ny=e.y/height
+            if(nx>.82f && ny<.14f) onChoice("settings")
+            else if(nx in .10f.. .90f && ny in .55f.. .73f) onChoice("play")
+            else if(nx in .10f.. .90f && ny in .74f.. .93f) onChoice("character")
         }
         return true
     }
