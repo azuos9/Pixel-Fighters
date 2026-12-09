@@ -390,74 +390,62 @@ private class FightView(context: android.content.Context, private val mode: Stri
         if(captain) { p.color=Color.WHITE; c.drawRect(cx-size*.1f,cy+size*.46f,cx+size*.1f,cy+size*.6f,p); p.color=Color.rgb(35,83,160); c.drawRect(cx-size*.045f,cy+size*.49f,cx+size*.045f,cy+size*.57f,p) }
     }
     private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean,captain:Boolean=false) {
-        val u = height / 480f
-        val y = base - j
-        val dir = if (facingRight) 1f else -1f
-        val skin = Color.rgb(238,190,150)
-        val dark = Color.rgb(24,29,43)
-        val pants = Color.rgb(39,48,69)
-        val glove = Color.rgb(245,205,65)
-        fun limb(x1:Float,y1:Float,x2:Float,y2:Float,width:Float,col:Int) {
-            p.color=col; p.strokeWidth=width*u; p.strokeCap=Paint.Cap.ROUND
-            c.drawLine(x1,y1,x2,y2,p)
-            p.strokeCap=Paint.Cap.BUTT
-        }
-        p.color=Color.argb(100,0,0,0)
-        c.drawOval(RectF(x-31*u,base+3*u,x+31*u,base+11*u),p)
-        // Pernas e botas
-        limb(x-8*u,y-35*u,x-17*u,y-5*u,15f,pants)
-        limb(x-17*u,y-5*u,x-29*u,y+1*u,12f,dark)
-        limb(x+8*u,y-35*u,x+18*u,y-8*u,15f,pants)
-        limb(x+18*u,y-8*u,x+30*u,y-2*u,12f,dark)
-        // Tronco, cinto e pescoço
-        p.color=color
-        c.drawRoundRect(RectF(x-17*u,y-91*u,x+17*u,y-34*u),10*u,10*u,p)
-        p.color=Color.rgb(28,32,44)
-        c.drawRoundRect(RectF(x-16*u,y-42*u,x+16*u,y-34*u),3*u,3*u,p)
-        p.color=skin
-        c.drawRoundRect(RectF(x-6*u,y-101*u,x+6*u,y-87*u),4*u,4*u,p)
-        // Braço de trás
-        limb(x-dir*12*u,y-79*u,x-dir*27*u,y-58*u,10f,color)
-        limb(x-dir*27*u,y-58*u,x-dir*30*u,y-43*u,9f,skin)
-        // Braço da frente
-        if (guarding) {
-            limb(x+dir*12*u,y-79*u,x+dir*23*u,y-98*u,11f,color)
-            limb(x+dir*23*u,y-98*u,x+dir*13*u,y-111*u,10f,skin)
-        } else if (attacking) {
-            limb(x+dir*12*u,y-79*u,x+dir*34*u,y-70*u,11f,color)
-            limb(x+dir*34*u,y-70*u,x+dir*51*u,y-69*u,10f,skin)
+        val u=height/480f
+        val player=(x-width*playerX).let { kotlin.math.abs(it)<2f }
+        val duck=player && crouching
+        val bob=if(j==0f && !duck && animationFrame%24<12) 2f*u else 0f
+        val y=base-j+bob+(if(duck) 15f*u else 0f)
+        val d=if(facingRight) 1f else -1f
+        val skin=Color.rgb(238,190,150)
+        val ink=Color.rgb(17,20,31)
+        val suit=if(captain) Color.rgb(35,83,160) else color
+        fun block(l:Float,t:Float,r:Float,b:Float,col:Int) { p.color=col; c.drawRect(l,t,r,b,p) }
+        block(x-35*u,base+2*u,x+35*u,base+10*u,Color.argb(105,0,0,0))
+        // Pernas em blocos com pequenos quadros alternados de caminhada.
+        val stride=if(animationFrame%18<9) 4f*u else -4f*u
+        block(x-19*u,y-40*u,x-4*u,y-10*u,ink)
+        block(x-16*u,y-38*u,x-7*u,y-12*u,Color.rgb(38,47,68))
+        block(x-27*u,y-11*u+stride,x-3*u,y+1*u+stride,ink)
+        block(x+4*u,y-40*u,x+19*u,y-10*u,ink)
+        block(x+7*u,y-38*u,x+16*u,y-12*u,Color.rgb(38,47,68))
+        block(x+3*u,y-11*u-stride,x+29*u,y+1*u-stride,ink)
+        // Tronco, cinto, ombros e detalhes do uniforme.
+        block(x-22*u,y-96*u,x+22*u,y-34*u,ink)
+        block(x-18*u,y-92*u,x+18*u,y-38*u,suit)
+        block(x-22*u,y-88*u,x-14*u,y-77*u,Color.rgb(90,155,235))
+        block(x+14*u,y-88*u,x+22*u,y-77*u,Color.rgb(90,155,235))
+        block(x-17*u,y-48*u,x+17*u,y-39*u,Color.rgb(225,185,65))
+        // Braços mudam conforme ataque ou defesa.
+        if(guarding) {
+            block(x+d*11*u,y-88*u,x+d*25*u,y-69*u,suit)
+            block(x+d*19*u,y-112*u,x+d*31*u,y-81*u,skin)
+            block(x+d*18*u,y-116*u,x+d*32*u,y-103*u,Color.rgb(235,205,75))
+        } else if(attacking) {
+            block(x+d*12*u,y-84*u,x+d*39*u,y-68*u,suit)
+            block(x+d*35*u,y-76*u,x+d*57*u,y-62*u,skin)
+            block(x+d*51*u,y-77*u,x+d*64*u,y-60*u,Color.rgb(235,205,75))
         } else {
-            limb(x+dir*12*u,y-79*u,x+dir*25*u,y-61*u,11f,color)
-            limb(x+dir*25*u,y-61*u,x+dir*31*u,y-48*u,10f,skin)
+            block(x-d*24*u,y-84*u,x-d*13*u,y-61*u,suit)
+            block(x-d*30*u,y-65*u,x-d*19*u,y-48*u,skin)
+            block(x+d*13*u,y-84*u,x+d*25*u,y-62*u,suit)
+            block(x+d*21*u,y-65*u,x+d*33*u,y-49*u,skin)
+            block(x+d*25*u,y-52*u,x+d*36*u,y-41*u,Color.rgb(235,205,75))
         }
-        p.color=glove
-        val gloveX = if (attacking) x+dir*51*u else if (guarding) x+dir*13*u else x+dir*31*u
-        val gloveY = if (attacking) y-69*u else if (guarding) y-111*u else y-48*u
-        c.drawRoundRect(RectF(gloveX-7*u,gloveY-7*u,gloveX+7*u,gloveY+7*u),4*u,4*u,p)
-        // Cabeça de perfil, cabelo e olho
-        p.color=skin
-        c.drawOval(RectF(x-13*u,y-132*u,x+14*u,y-101*u),p)
-        p.color=dark
-        c.drawOval(RectF(x-13*u,y-135*u,x+12*u,y-125*u),p)
-        if (facingRight) c.drawOval(RectF(x-13*u,y-132*u,x-3*u,y-112*u),p)
-        else c.drawOval(RectF(x+3*u,y-132*u,x+13*u,y-112*u),p)
-        p.color=Color.WHITE
-        c.drawCircle(x+dir*7*u,y-119*u,2.2f*u,p)
-        p.color=dark
-        c.drawLine(x+dir*4*u,y-124*u,x+dir*11*u,y-125*u,p)
-        if (captain) {
-            p.color=Color.WHITE
-            c.drawCircle(x-dir*29*u,y-60*u,16*u,p)
-            p.color=Color.rgb(205,45,52)
-            c.drawCircle(x-dir*29*u,y-60*u,12*u,p)
-            p.color=Color.WHITE
-            c.drawCircle(x-dir*29*u,y-60*u,8*u,p)
-            p.color=Color.rgb(35,83,160)
-            c.drawCircle(x-dir*29*u,y-60*u,4*u,p)
+        // Cabeça quadrada, cabelo em pontas e rosto pixelado.
+        block(x-17*u,y-139*u,x+17*u,y-101*u,ink)
+        block(x-13*u,y-133*u,x+13*u,y-104*u,skin)
+        block(x-18*u,y-141*u,x+11*u,y-129*u,ink)
+        block(x-18*u,y-136*u,x-8*u,y-120*u,ink)
+        block(x-8*u,y-145*u,x+2*u,y-130*u,ink)
+        block(x+2*u,y-140*u,x+17*u,y-126*u,ink)
+        block(x+d*5*u,y-122*u,x+d*11*u,y-117*u,Color.WHITE)
+        block(x+d*8*u,y-122*u,x+d*10*u,y-117*u,ink)
+        block(x+d*8*u,y-110*u,x+d*13*u,y-107*u,Color.rgb(135,65,55))
+        if(captain) {
+            block(x-d*33*u,y-66*u,x-d*20*u,y-52*u,Color.WHITE)
+            block(x-d*30*u,y-63*u,x-d*22*u,y-54*u,Color.rgb(205,45,52))
+            block(x-d*28*u,y-61*u,x-d*24*u,y-57*u,Color.rgb(35,83,160))
         }
-        p.color=Color.argb(150,255,255,255)
-        c.drawLine(x-8*u,y-85*u,x+8*u,y-85*u,p)
-        p.strokeWidth=1f
     }
     private fun button(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
         rect(c,l,t,r,b,color,18f); text(c,s,(l+r)/2,(t+b)/2+10f,height*.031f)
