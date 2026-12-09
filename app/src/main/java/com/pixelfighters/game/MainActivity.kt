@@ -104,7 +104,7 @@ private class LobbyView(context: android.content.Context, val onChoice: (String)
         val w=width.toFloat(); val h=height.toFloat()
         c.drawColor(Color.rgb(9,13,27))
         p.color=Color.rgb(20,30,53); c.drawCircle(w*.5f,h*.34f,w*.42f,p)
-        label(c,"VERSÃO 0.001.6",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
+        label(c,"VERSÃO 0.001.7",w*.5f,h*.075f,h*.027f,Color.LTGRAY)
         p.color=Color.rgb(55,68,96); c.drawCircle(w*.91f,h*.075f,h*.045f,p)
         label(c,"⚙",w*.91f,h*.091f,h*.055f)
         label(c,"UNIVERSO",w*.5f,h*.25f,h*.105f,Color.rgb(255,207,65))
@@ -335,6 +335,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private var jump = 0f
     private var jumpFrames = 0
     private var playerAttackFrames = 0
+    private var playerAttackKind = "PUNCH"
+    private var hitFlashFrames = 0
     private var enemyAttackFrames = 0
     private var enemyStun = 0
     private var blocking = false
@@ -374,6 +376,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
                     if (jumpFrames == 0) jump = 0f
                 }
                 if (playerAttackFrames > 0) playerAttackFrames--
+                if (hitFlashFrames > 0) hitFlashFrames--
                 if (enemyAttackFrames > 0) enemyAttackFrames--
                 if (enemyStun > 0) enemyStun--
                 val distance = kotlin.math.abs(enemyX - playerX)
@@ -468,129 +471,151 @@ private class FightView(context: android.content.Context, private val mode: Stri
         if(character=="BATMAN") { p.color=Color.rgb(18,20,28); c.drawRect(cx-size*.45f,cy-size*.58f,cx-size*.18f,cy-size*.32f,p); c.drawRect(cx+size*.18f,cy-size*.58f,cx+size*.45f,cy-size*.32f,p); p.color=Color.YELLOW; c.drawRect(cx-size*.3f,cy-size*.1f,cx-size*.1f,cy-size*.04f,p); c.drawRect(cx+size*.1f,cy-size*.1f,cx+size*.3f,cy-size*.04f,p) }
     }
     private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean,captain:Boolean=false,character:String="") {
-        val u=height/480f
-        val player=kotlin.math.abs(x-width*playerX)<2f
-        val duck=player && crouching
-        val bob=if(j==0f && !duck && animationFrame%24<12) 2f*u else 0f
-        val y=base-j+bob+(if(duck) 12f*u else 0f)
-        val d=if(facingRight) 1f else -1f
-        val skin=Color.rgb(239,174,143)
-        val skinLight=Color.rgb(255,207,174)
-        val skinShade=Color.rgb(177,105,91)
-        val ink=Color.rgb(17,15,27)
-        val hair=Color.rgb(27,23,38)
-        val hairLight=Color.rgb(66,57,79)
-        val gi=Color.rgb(29,27,39)
-        val giHi=Color.rgb(58,53,70)
-        val pants=if(character=="BATMAN") Color.rgb(39,43,59) else Color.rgb(37,34,48)
-        val pantsShade=Color.rgb(24,23,35)
-        val red=Color.rgb(183,37,57)
-        val wrap=Color.rgb(231,232,239)
+        val u = height / 480f
+        val player = kotlin.math.abs(x - width * playerX) < 2f
+        val enemyMoving = !player && enemyStun == 0 && kotlin.math.abs(enemyX-playerX) > .105f
+        val moving = if (player) moveDirection != 0 else enemyMoving
+        val phase = (animationFrame % 24) / 24f
+        val swing = if (moving) kotlin.math.sin(phase * Math.PI * 2).toFloat() else 0f
+        val bounce = if (moving) kotlin.math.abs(swing) * 3.5f*u else kotlin.math.sin(animationFrame*.13f).toFloat()*1.2f*u
+        val duck = player && crouching
+        val kick = player && attacking && playerAttackKind == "KICK"
+        val hit = if (player) hitFlashFrames > 0 else enemyStun > 0
+        val d = if (facingRight) 1f else -1f
+        val y = base - j + bounce + if (duck) 12f*u else 0f
+        val ink = Color.rgb(13,12,19)
+        val hair = Color.rgb(17,15,24)
+        val hairHi = Color.rgb(48,43,58)
+        val skin = Color.rgb(235,157,119)
+        val skinHi = Color.rgb(255,194,151)
+        val skinShade = Color.rgb(165,91,72)
+        val gi = Color.rgb(35,32,42)
+        val giHi = Color.rgb(62,56,68)
+        val pants = Color.rgb(29,27,37)
+        val pantsHi = Color.rgb(48,44,56)
+        val red = Color.rgb(174,34,48)
+        val redHi = Color.rgb(230,67,67)
+        val white = Color.rgb(226,229,238)
+        val whiteHi = Color.rgb(255,255,255)
         fun px(l:Float,t:Float,r:Float,b:Float,col:Int) { p.color=col; c.drawRect(l,t,r,b,p) }
-        val walk=if(j==0f && !duck && animationFrame%18<9) 5f*u else if(j==0f && !duck) -5f*u else 0f
-        val armSwing=if(j==0f && !duck && animationFrame%18<9) 4f*u else -4f*u
-        val punch=if(attacking) 1f else 0f
-        // Sombra e botas claras, seguindo a silhueta da folha de referência.
-        px(x-36*u,base+2*u,x+36*u,base+9*u,Color.argb(105,0,0,0))
-        px(x-19*u+walk,y-25*u,x-3*u+walk,y+1*u,ink)
-        px(x-17*u+walk,y-23*u,x-6*u+walk,y-2*u,pants)
-        px(x+3*u-walk,y-25*u,x+19*u-walk,y+1*u,ink)
-        px(x+6*u-walk,y-23*u,x+16*u-walk,y-2*u,pants)
-        // Botas e caneleiras em blocos brancos.
-        px(x-22*u+walk,y-8*u,x-2*u+walk,y+3*u,ink)
-        px(x-20*u+walk,y-7*u,x-4*u+walk,y+1*u,wrap)
-        px(x+2*u-walk,y-8*u,x+23*u-walk,y+3*u,ink)
-        px(x+4*u-walk,y-7*u,x+21*u-walk,y+1*u,wrap)
-        // Calça larga escura com joelhos e dobras em pixel.
-        px(x-23*u,y-77*u,x+23*u,y-22*u,ink)
-        px(x-20*u,y-74*u,x+20*u,y-25*u,pants)
-        px(x-19*u+walk*.35f,y-64*u,x-6*u+walk*.35f,y-32*u,pantsShade)
-        px(x+6*u-walk*.35f,y-64*u,x+19*u-walk*.35f,y-32*u,pantsShade)
-        px(x-15*u,y-54*u,x-7*u,y-49*u,giHi)
-        px(x+7*u,y-57*u,x+15*u,y-52*u,giHi)
-        // Faixa vermelha na cintura.
-        px(x-22*u,y-82*u,x+22*u,y-72*u,ink)
-        px(x-20*u,y-80*u,x+20*u,y-74*u,red)
-        px(x-4*u,y-79*u,x+4*u,y-73*u,Color.rgb(238,78,83))
-        // Tronco com ombros largos e uniforme escuro; o recorte preserva braços expostos.
-        px(x-27*u,y-133*u,x+27*u,y-78*u,ink)
-        px(x-23*u,y-130*u,x+23*u,y-82*u,gi)
-        px(x-28*u,y-127*u,x-16*u,y-111*u,ink)
-        px(x+16*u,y-127*u,x+28*u,y-111*u,ink)
-        px(x-24*u,y-125*u,x-17*u,y-114*u,giHi)
-        px(x+17*u,y-125*u,x+24*u,y-114*u,giHi)
-        // Gola em V e linhas de tecido para dar volume ao peitoral.
-        px(x-8*u,y-132*u,x+8*u,y-115*u,ink)
-        px(x-5*u,y-129*u,x+5*u,y-116*u,skin)
-        px(x-15*u,y-112*u,x-3*u,y-106*u,giHi)
-        px(x+3*u,y-112*u,x+15*u,y-106*u,giHi)
-        px(x-3*u,y-112*u,x+3*u,y-92*u,ink)
-        px(x-13*u,y-100*u,x-3*u,y-95*u,giHi)
-        px(x+3*u,y-100*u,x+13*u,y-95*u,giHi)
-        px(x-17*u,y-88*u,x+17*u,y-82*u,ink)
-        // Braços musculosos, com faixas claras nos punhos.
-        if(guarding) {
-            px(x-d*27*u,y-128*u,x-d*9*u,y-108*u,ink)
-            px(x-d*24*u,y-124*u,x-d*12*u,y-111*u,skin)
-            px(x+d*9*u,y-133*u,x+d*29*u,y-113*u,ink)
-            px(x+d*12*u,y-129*u,x+d*25*u,y-116*u,skinLight)
-            px(x-d*26*u,y-111*u,x-d*10*u,y-104*u,wrap)
-            px(x+d*12*u,y-116*u,x+d*29*u,y-109*u,wrap)
-        } else if(attacking) {
-            px(x+d*16*u,y-125*u,x+d*36*u,y-108*u,ink)
-            px(x+d*19*u,y-122*u,x+d*34*u,y-111*u,skin)
-            px(x+d*32*u,y-116*u,x+d*55*u,y-101*u,ink)
-            px(x+d*35*u,y-113*u,x+d*52*u,y-104*u,skinLight)
-            px(x+d*50*u,y-117*u,x+d*66*u,y-99*u,skin)
-            px(x+d*17*u,y-108*u,x+d*31*u,y-102*u,wrap)
-        } else {
-            px(x-d*30*u,y-125*u+armSwing,x-d*17*u,y-99*u+armSwing,ink)
-            px(x-d*27*u,y-121*u+armSwing,x-d*19*u,y-102*u+armSwing,skin)
-            px(x-d*32*u,y-103*u+armSwing,x-d*17*u,y-91*u+armSwing,ink)
-            px(x-d*29*u,y-101*u+armSwing,x-d*19*u,y-94*u+armSwing,skinLight)
-            px(x-d*31*u,y-95*u+armSwing,x-d*16*u,y-89*u+armSwing,wrap)
-            px(x+d*17*u,y-125*u-armSwing,x+d*30*u,y-99*u-armSwing,ink)
-            px(x+d*19*u,y-121*u-armSwing,x+d*28*u,y-102*u-armSwing,skin)
-            px(x+d*19*u,y-103*u-armSwing,x+d*34*u,y-91*u-armSwing,ink)
-            px(x+d*22*u,y-101*u-armSwing,x+d*31*u,y-94*u-armSwing,skinLight)
-            px(x+d*18*u,y-95*u-armSwing,x+d*33*u,y-89*u-armSwing,wrap)
+        fun limb(cx:Float,cy:Float,w:Float,h:Float,col:Int,angle:Float) {
+            c.save()
+            c.rotate(angle,cx,cy)
+            px(cx-w/2f,cy-h/2f,cx+w/2f,cy+h/2f,ink)
+            px(cx-w/2f+2*u,cy-h/2f+2*u,cx+w/2f-2*u,cy+h/2f-2*u,col)
+            c.restore()
         }
-        // Pescoço e cabeça.
-        px(x-9*u,y-146*u,x+9*u,y-127*u,ink)
-        px(x-6*u,y-143*u,x+6*u,y-128*u,skin)
-        px(x-17*u,y-174*u,x+17*u,y-139*u,ink)
-        px(x-13*u,y-170*u,x+13*u,y-143*u,skin)
-        px(x-10*u,y-167*u,x+10*u,y-148*u,skinLight)
-        px(x+d*4*u,y-159*u,x+d*11*u,y-154*u,ink)
-        px(x+d*5*u,y-160*u,x+d*8*u,y-157*u,Color.WHITE)
-        px(x+d*7*u,y-148*u,x+d*13*u,y-145*u,skinShade)
-        // Cabelo em pontas, inspirado no visual da referência sem copiar um personagem específico.
-        px(x-19*u,y-179*u,x+15*u,y-166*u,hair)
-        px(x-22*u,y-174*u,x-11*u,y-158*u,hair)
-        px(x-15*u,y-185*u,x-4*u,y-171*u,hair)
-        px(x-5*u,y-190*u,x+6*u,y-171*u,hair)
-        px(x+5*u,y-184*u,x+19*u,y-166*u,hair)
-        px(x+13*u,y-177*u,x+23*u,y-164*u,hair)
-        px(x-13*u,y-178*u,x-5*u,y-173*u,hairLight)
-        px(x+1*u,y-184*u,x+8*u,y-179*u,hairLight)
-        // Elementos próprios dos personagens continuam reconhecíveis.
+        // Sombra no chão e pernas articuladas: a passada alterna de verdade.
+        p.color=Color.argb(95,0,0,0)
+        c.drawOval(RectF(x-34*u,base+1*u,x+34*u,base+9*u),p)
+        val legA = if (moving) swing*24f else 0f
+        val legB = if (moving) -swing*24f else 0f
+        if (kick) {
+            limb(x-d*2*u,y-35*u,19*u,48*u,pants, -d*58f)
+            limb(x+d*22*u,y-68*u,18*u,42*u,pantsHi, -d*82f)
+            px(x+d*30*u,y-91*u,x+d*48*u,y-82*u,ink)
+            px(x+d*33*u,y-90*u,x+d*46*u,y-84*u,white)
+        } else {
+            limb(x-11*u + swing*7*u,y-28*u,19*u,54*u,pants,legA)
+            limb(x+11*u - swing*7*u,y-28*u,19*u,54*u,pants,legB)
+            // Botas brancas grandes, com sola escura e brilho em pixels.
+            px(x-25*u+swing*7*u,y-9*u,x-4*u+swing*7*u,y+3*u,ink)
+            px(x-23*u+swing*7*u,y-8*u,x-6*u+swing*7*u,y+1*u,white)
+            px(x-20*u+swing*7*u,y-8*u,x-13*u+swing*7*u,y-4*u,whiteHi)
+            px(x+4*u-swing*7*u,y-9*u,x+25*u-swing*7*u,y+3*u,ink)
+            px(x+6*u-swing*7*u,y-8*u,x+23*u-swing*7*u,y+1*u,white)
+            px(x+9*u-swing*7*u,y-8*u,x+16*u-swing*7*u,y-4*u,whiteHi)
+        }
+        // Calça folgada em camadas, com joelhos e dobras em pixel.
+        px(x-25*u,y-79*u,x+25*u,y-25*u,ink)
+        px(x-22*u,y-77*u,x+22*u,y-27*u,pants)
+        px(x-20*u+swing*2*u,y-65*u,x-7*u+swing*2*u,y-34*u,pantsHi)
+        px(x+7*u-swing*2*u,y-65*u,x+20*u-swing*2*u,y-34*u,pantsHi)
+        px(x-18*u,y-50*u,x-9*u,y-45*u,giHi)
+        px(x+9*u,y-55*u,x+17*u,y-50*u,giHi)
+        // Faixa vermelha característica da referência.
+        px(x-24*u,y-86*u,x+24*u,y-75*u,ink)
+        px(x-22*u,y-84*u,x+22*u,y-78*u,red)
+        px(x-4*u,y-84*u,x+5*u,y-77*u,redHi)
+        px(x+12*u,y-83*u,x+19*u,y-79*u,Color.rgb(112,23,38))
+        // Tronco musculoso, gola aberta e braços com volume.
+        px(x-29*u,y-139*u,x+29*u,y-82*u,ink)
+        px(x-25*u,y-136*u,x+25*u,y-85*u,gi)
+        px(x-30*u,y-130*u,x-18*u,y-112*u,ink)
+        px(x+18*u,y-130*u,x+30*u,y-112*u,ink)
+        px(x-26*u,y-127*u,x-19*u,y-115*u,giHi)
+        px(x+19*u,y-127*u,x+26*u,y-115*u,giHi)
+        px(x-9*u,y-138*u,x+9*u,y-119*u,ink)
+        px(x-5*u,y-135*u,x+5*u,y-119*u,skin)
+        px(x-17*u,y-113*u,x-4*u,y-106*u,giHi)
+        px(x+4*u,y-113*u,x+17*u,y-106*u,giHi)
+        px(x-4*u,y-112*u,x+4*u,y-91*u,ink)
+        px(x-14*u,y-101*u,x-4*u,y-96*u,giHi)
+        px(x+4*u,y-101*u,x+14*u,y-96*u,giHi)
+        // Braço de trás acompanha a passada.
+        limb(x-d*27*u,y-111*u,15*u,34*u,skin,d*legA*.55f)
+        px(x-d*35*u,y-98*u,x-d*20*u,y-88*u,ink)
+        px(x-d*32*u,y-96*u,x-d*22*u,y-90*u,skinHi)
+        // Braço principal muda conforme defesa, soco ou idle.
+        if (guarding) {
+            limb(x-d*8*u,y-116*u,16*u,35*u,skin,-d*52f)
+            limb(x+d*12*u,y-121*u,16*u,35*u,skinHi,d*48f)
+            px(x-d*17*u,y-135*u,x-d*3*u,y-127*u,ink)
+            px(x+d*4*u,y-139*u,x+d*20*u,y-131*u,ink)
+        } else if (attacking && !kick) {
+            limb(x+d*22*u,y-119*u,16*u,34*u,skin,-d*75f)
+            px(x+d*29*u,y-133*u,x+d*51*u,y-119*u,ink)
+            px(x+d*32*u,y-130*u,x+d*48*u,y-122*u,skinHi)
+            px(x+d*46*u,y-133*u,x+d*57*u,y-119*u,skin)
+        } else {
+            limb(x+d*27*u,y-111*u,15*u,34*u,skin,-d*legA*.5f)
+            px(x+d*20*u,y-96*u,x+d*35*u,y-86*u,ink)
+            px(x+d*23*u,y-94*u,x+d*33*u,y-88*u,skinHi)
+        }
+        // Punhos e antebraços.
+        px(x-d*35*u,y-103*u,x-d*20*u,y-97*u,white)
+        px(x+d*20*u,y-103*u,x+d*35*u,y-97*u,white)
+        // Pescoço e rosto.
+        px(x-10*u,y-153*u,x+10*u,y-135*u,ink)
+        px(x-7*u,y-151*u,x+7*u,y-136*u,skin)
+        px(x-19*u,y-184*u,x+19*u,y-147*u,ink)
+        px(x-15*u,y-180*u,x+15*u,y-151*u,skin)
+        px(x-12*u,y-177*u,x+10*u,y-155*u,skinHi)
+        px(x-15*u,y-160*u,x-8*u,y-155*u,skinShade)
+        px(x+d*4*u,y-169*u,x+d*12*u,y-163*u,ink)
+        px(x+d*6*u,y-170*u,x+d*9*u,y-167*u,whiteHi)
+        px(x+d*8*u,y-155*u,x+d*14*u,y-152*u,skinShade)
+        // Cabelo espetado e volumoso, como na folha de sprites.
+        px(x-22*u,y-191*u,x+17*u,y-176*u,hair)
+        px(x-27*u,y-184*u,x-15*u,y-164*u,hair)
+        px(x-20*u,y-198*u,x-7*u,y-179*u,hair)
+        px(x-9*u,y-205*u,x+4*u,y-180*u,hair)
+        px(x+2*u,y-199*u,x+17*u,y-178*u,hair)
+        px(x+13*u,y-190*u,x+25*u,y-171*u,hair)
+        px(x-15*u,y-187*u,x-8*u,y-181*u,hairHi)
+        px(x+1*u,y-194*u,x+8*u,y-188*u,hairHi)
+        // Identidade dos personagens sem perder o corpo-base.
         if(character=="HOMEM DE FERRO") {
-            px(x-17*u,y-174*u,x+17*u,y-140*u,Color.rgb(177,45,39))
-            px(x-11*u,y-160*u,x-3*u,y-155*u,Color.CYAN)
-            px(x+3*u,y-160*u,x+11*u,y-155*u,Color.CYAN)
-            px(x-7*u,y-111*u,x+7*u,y-99*u,Color.CYAN)
-            px(x-18*u,y-130*u,x+18*u,y-124*u,Color.rgb(211,164,55))
+            px(x-18*u,y-184*u,x+18*u,y-148*u,Color.rgb(174,43,38))
+            px(x-12*u,y-166*u,x-3*u,y-160*u,Color.CYAN)
+            px(x+3*u,y-166*u,x+12*u,y-160*u,Color.CYAN)
+            px(x-8*u,y-116*u,x+8*u,y-101*u,Color.CYAN)
+            px(x-19*u,y-135*u,x+19*u,y-129*u,Color.rgb(215,165,57))
         } else if(character=="BATMAN") {
-            px(x-17*u,y-183*u,x-7*u,y-161*u,ink)
-            px(x+7*u,y-183*u,x+17*u,y-161*u,ink)
-            px(x-13*u,y-158*u,x-4*u,y-154*u,Color.YELLOW)
-            px(x+4*u,y-158*u,x+13*u,y-154*u,Color.YELLOW)
-            px(x-29*u,y-82*u,x-17*u,y+1*u,ink)
-            px(x+17*u,y-82*u,x+29*u,y+1*u,ink)
+            px(x-18*u,y-195*u,x-8*u,y-171*u,ink)
+            px(x+8*u,y-195*u,x+18*u,y-171*u,ink)
+            px(x-14*u,y-167*u,x-4*u,y-163*u,Color.YELLOW)
+            px(x+4*u,y-167*u,x+14*u,y-163*u,Color.YELLOW)
+            px(x-30*u,y-87*u,x-20*u,y+1*u,ink)
+            px(x+20*u,y-87*u,x+30*u,y+1*u,ink)
         } else if(captain) {
-            px(x-d*39*u,y-112*u,x-d*23*u,y-95*u,Color.WHITE)
-            px(x-d*36*u,y-109*u,x-d*26*u,y-98*u,Color.rgb(205,45,52))
-            px(x-d*33*u,y-106*u,x-d*29*u,y-101*u,Color.rgb(35,83,160))
+            px(x-d*42*u,y-116*u,x-d*25*u,y-97*u,Color.WHITE)
+            px(x-d*38*u,y-112*u,x-d*28*u,y-100*u,Color.rgb(205,45,52))
+            px(x-d*34*u,y-108*u,x-d*30*u,y-103*u,Color.rgb(35,83,160))
+        }
+        if (hit) {
+            p.color=Color.argb(55,255,55,55)
+            c.drawRect(x-31*u,y-205*u,x+31*u,y+4*u,p)
         }
     }
     private fun roundControl(c:Canvas,s:String,l:Float,t:Float,r:Float,b:Float,color:Int) {
@@ -625,9 +650,11 @@ private class FightView(context: android.content.Context, private val mode: Stri
         // Mira assistida: vira para o oponente e avança um pouco ao atacar.
         if (distance > .115f) playerX = (playerX + dir * minOf(.018f, distance - .105f)).coerceIn(.04f,.96f)
         playerAttackFrames = 12
+        playerAttackKind = if (label == "CHUTE!") "KICK" else "PUNCH"
         if (kotlin.math.abs(enemyX - playerX) <= .105f) {
             hp2 = max(0f, hp2 - damage)
             enemyStun = 15
+            hitFlashFrames = 8
             enemyX = (enemyX + dir*.035f).coerceIn(.04f,.96f)
             message = ""
         } else message = ""
