@@ -209,7 +209,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 tick++
                 if (jumpFrames > 0) {
                     jumpFrames--
-                    jump = 78f * (1f - kotlin.math.abs(1f - 2f * (jumpFrames / 22f)))
+                    val t = 1f - (jumpFrames / 36f)
+                    jump = 112f * 4f * t * (1f - t)
                     if (jumpFrames == 0) jump = 0f
                 }
                 if (playerAttackFrames > 0) playerAttackFrames--
@@ -259,8 +260,8 @@ private class FightView(context: android.content.Context, private val mode: Stri
         rect(c,w*.07f,h*.18f,w*.07f+(w*.36f*hp1/100f),h*.25f,Color.rgb(60,210,110))
         rect(c,w*.57f,h*.18f,w*.57f+(w*.36f*hp2/100f),h*.25f,Color.rgb(235,75,75))
         text(c,"JOGADOR",w*.25f,h*.16f,h*.035f); text(c,"OPONENTE",w*.75f,h*.16f,h*.035f)
-        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking)
-        fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false)
+        fighter(c,w*playerX,h*.66f,Color.rgb(55,145,255),jump,playerAttackFrames>0,blocking,enemyX >= playerX)
+        fighter(c,w*enemyX,h*.66f,Color.rgb(230,75,75),0f,enemyAttackFrames>0,false,playerX >= enemyX)
         text(c,message,w/2,h*.39f,h*.036f,Color.WHITE)
         button(c,"◀",w*.025f,h*.84f,w*.17f,h*.97f,Color.rgb(55,90,150))
         button(c,"▶",w*.18f,h*.84f,w*.325f,h*.97f,Color.rgb(55,90,150))
@@ -277,7 +278,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
             button(c,"SAIR",w*.2f,h*.79f,w*.8f,h*.91f,Color.rgb(180,65,65))
         }
     }
-    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean) {
+    private fun fighter(c: Canvas,x:Float,base:Float,color:Int,j:Float,attacking:Boolean,guarding:Boolean,facingRight:Boolean) {
         val y=base-j
         rect(c,x-18,y-94,x+18,y-48,color,14f)
         rect(c,x-24,y-48,x+24,y+4,color,10f)
@@ -286,12 +287,16 @@ private class FightView(context: android.content.Context, private val mode: Stri
         p.color=color
         c.drawLine(x-12,y-34,x-30,y+8,p); c.drawLine(x+12,y-34,x+30,y+8,p)
         p.strokeWidth=11f
+        val dir = if (facingRight) 1f else -1f
         if (guarding) {
-            c.drawLine(x-17,y-38,x-8,y-82,p); c.drawLine(x+17,y-38,x+8,y-82,p)
+            c.drawLine(x-dir*17,y-38,x-dir*8,y-82,p)
+            c.drawLine(x+dir*17,y-38,x+dir*8,y-82,p)
         } else if (attacking) {
-            c.drawLine(x+17,y-37,x+62,y-53,p); c.drawLine(x-17,y-37,x-30,y-10,p)
+            c.drawLine(x+dir*17,y-37,x+dir*72,y-54,p)
+            c.drawLine(x-dir*17,y-37,x-dir*30,y-10,p)
         } else {
-            c.drawLine(x-17,y-37,x-40,y-10,p); c.drawLine(x+17,y-37,x+40,y-10,p)
+            c.drawLine(x-dir*17,y-37,x-dir*40,y-10,p)
+            c.drawLine(x+dir*17,y-37,x+dir*40,y-10,p)
         }
         p.strokeWidth=1f
     }
@@ -301,13 +306,17 @@ private class FightView(context: android.content.Context, private val mode: Stri
     private fun attack(damage: Float, label: String) {
         if (tick - lastPlayerAttack < 13) return
         lastPlayerAttack = tick
-        if (kotlin.math.abs(enemyX - playerX) <= .19f) {
+        val dir = if (enemyX >= playerX) 1f else -1f
+        val distance = kotlin.math.abs(enemyX - playerX)
+        // Mira assistida: vira para o oponente e avança um pouco ao atacar.
+        if (distance > .17f) playerX = (playerX + dir * minOf(.045f, distance - .14f)).coerceIn(.04f,.96f)
+        playerAttackFrames = 12
+        if (kotlin.math.abs(enemyX - playerX) <= .25f) {
             hp2 = max(0f, hp2 - damage)
-            playerAttackFrames = 10
-            enemyStun = 12
-            enemyX = (enemyX + if (enemyX >= playerX) .025f else -.025f).coerceIn(.07f,.93f)
+            enemyStun = 15
+            enemyX = (enemyX + dir*.035f).coerceIn(.04f,.96f)
             message = label
-        } else message = "CHEGUE MAIS PERTO!"
+        } else message = "MIRA ASSISTIDA: CHEGUE MAIS PERTO!"
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val x=e.x/width; val y=e.y/height
@@ -330,7 +339,7 @@ private class FightView(context: android.content.Context, private val mode: Stri
                 when {
                     x < .175f -> playerX=(playerX-.018f).coerceAtLeast(.04f)
                     x < .33f -> playerX=(playerX+.018f).coerceAtMost(.96f)
-                    x < .50f -> if (e.action==MotionEvent.ACTION_DOWN && jumpFrames==0) jumpFrames=44
+                    x < .50f -> if (e.action==MotionEvent.ACTION_DOWN && jumpFrames==0) jumpFrames=36
                     x < .67f -> { blocking=true; message="DEFENDENDO!" }
                     x < .83f -> if(e.action==MotionEvent.ACTION_DOWN) attack(10f,"SOCO!")
                     else -> if(e.action==MotionEvent.ACTION_DOWN) attack(16f,"CHUTE!")
