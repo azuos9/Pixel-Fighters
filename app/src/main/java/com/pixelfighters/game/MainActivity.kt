@@ -24,7 +24,9 @@ class MainActivity : Activity() {
         setContentView(LobbyView(this) { choice ->
             when (choice) {
                 "play" -> setContentView(ModeView(this) { mode ->
-                    if (mode == "CONTRA IA") {
+                    if (mode == "ONLINE 1V1") {
+                        setContentView(OnlineView(this) { showLobby() })
+                    } else if (mode == "CONTRA IA") {
                         setContentView(DifficultyView(this, { difficulty ->
                             setContentView(FightView(this, "CONTRA IA|$difficulty") { showLobby() })
                         }, { setContentView(ModeView(this) { next ->
@@ -92,15 +94,60 @@ private class ModeView(context: android.content.Context, val onMode: (String) ->
         c.drawText("MODO DE JOGO",w/2,h*.22f,p)
         p.color=Color.rgb(40,135,230); c.drawRoundRect(RectF(w*.15f,h*.38f,w*.85f,h*.55f),22f,22f,p)
         p.color=Color.WHITE; p.textSize=h*.05f; c.drawText("CONTRA IA",w/2,h*.485f,p)
-        p.color=Color.rgb(115,75,175); c.drawRoundRect(RectF(w*.15f,h*.61f,w*.85f,h*.78f),22f,22f,p)
-        p.color=Color.WHITE; c.drawText("TOURNAMENT",w/2,h*.715f,p)
-        p.color=Color.GRAY; p.textSize=h*.032f; c.drawText("TOQUE PARA ESCOLHER",w/2,h*.88f,p)
+        p.color=Color.rgb(115,75,175); c.drawRoundRect(RectF(w*.15f,h*.55f,w*.85f,h*.70f),22f,22f,p)
+        p.color=Color.WHITE; c.drawText("TOURNAMENT",w/2,h*.645f,p)
+        p.color=Color.rgb(35,155,125); c.drawRoundRect(RectF(w*.15f,h*.75f,w*.85f,h*.90f),22f,22f,p)
+        p.color=Color.WHITE; c.drawText("ONLINE 1V1",w/2,h*.845f,p)
+        p.color=Color.GRAY; p.textSize=h*.028f; c.drawText("ESCOLHA O MODO DE JOGO",w/2,h*.96f,p)
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if(e.action==MotionEvent.ACTION_DOWN) {
             val y=e.y/height
-            if(y in .35f.. .57f) onMode("CONTRA IA")
-            else if(y in .59f.. .80f) onMode("TOURNAMENT")
+            if(y in .35f.. .52f) onMode("CONTRA IA")
+            else if(y in .54f.. .72f) onMode("TOURNAMENT")
+            else if(y in .74f.. .92f) onMode("ONLINE 1V1")
+        }
+        return true
+    }
+}
+
+private class OnlineView(context: android.content.Context, private val onBack: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var notice = "SERVIDOR ONLINE AINDA NÃO CONECTADO"
+    private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int = Color.WHITE) {
+        p.color = color
+        p.textSize = size
+        p.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        p.textAlign = Paint.Align.CENTER
+        c.drawText(value, x, y, p)
+    }
+    private fun panel(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int) {
+        p.color = color
+        c.drawRoundRect(RectF(l,t,r,b),20f,20f,p)
+    }
+    override fun onDraw(c: Canvas) {
+        val w=width.toFloat(); val h=height.toFloat()
+        c.drawColor(Color.rgb(13,17,34))
+        text(c,"ONLINE 1V1",w/2,h*.15f,h*.075f,Color.rgb(255,207,65))
+        text(c,"JOGUE CONTRA OUTRA PESSOA",w/2,h*.23f,h*.032f,Color.LTGRAY)
+        panel(c,w*.12f,h*.34f,w*.88f,h*.49f,Color.rgb(35,155,125))
+        text(c,"CRIAR SALA",w/2,h*.425f,h*.05f)
+        panel(c,w*.12f,h*.54f,w*.88f,h*.69f,Color.rgb(40,115,195))
+        text(c,"ENTRAR COM CÓDIGO",w/2,h*.625f,h*.043f)
+        text(c,notice,w/2,h*.77f,h*.027f,Color.rgb(255,190,90))
+        text(c,"A conexão real será ativada após configurar",w/2,h*.82f,h*.025f,Color.LTGRAY)
+        text(c,"o servidor de partidas.",w/2,h*.86f,h*.025f,Color.LTGRAY)
+        panel(c,w*.28f,h*.91f,w*.72f,h*.98f,Color.rgb(75,85,110))
+        text(c,"VOLTAR",w/2,h*.97f,h*.032f)
+    }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if(e.action==MotionEvent.ACTION_DOWN) {
+            val y=e.y/height
+            if(y>.89f) onBack()
+            else if(y in .32f.. .71f) {
+                notice = "MODO ONLINE EM PREPARAÇÃO"
+                invalidate()
+            }
         }
         return true
     }
