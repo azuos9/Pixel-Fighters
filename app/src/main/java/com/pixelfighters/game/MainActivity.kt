@@ -54,7 +54,7 @@ private class FightView(context: android.content.Context) : View(context) {
         val w = width.toFloat(); val h = height.toFloat()
         p.shader = null; p.color = Color.rgb(20,24,42); c.drawColor(Color.rgb(20,24,42))
         rect(c,0f,h*.68f,w,h,Color.rgb(48,54,72),0f)
-        for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,w,p) }
+        for (i in 0..8) { p.color=Color.rgb(67,75,96); c.drawLine(i*w/8,h*.68f,i*w/8,h,p) }
         text(c,"PIXEL FIGHTERS",w/2,h*.12f, h*.075f,Color.rgb(255,210,75))
         rect(c,w*.07f,h*.18f,w*.43f,h*.25f,Color.DKGRAY)
         rect(c,w*.57f,h*.18f,w*.93f,h*.25f,Color.DKGRAY)
